@@ -24,6 +24,18 @@ import CropsLibrary from "./pages/CropsLibrary";
 import CropInformation from "./pages/CropInformation";
 import NotFound from "./error";
 
+// Admin imports
+import {
+	AdminLayout,
+	AdminDashboard,
+	AdminUsers,
+	AdminKYC,
+	AdminCrops,
+	AdminMasterData,
+	AdminDevices,
+	AdminSubscriptions,
+} from "./pages/admin";
+
 const router = createBrowserRouter([
 	{ path: "/", element: <HomeOne /> },
 	{ path: "/home-2", element: <HomeTwo /> },
@@ -49,13 +61,26 @@ const router = createBrowserRouter([
 	{ path: "/crops", element: <CropsLibrary /> },
 	{ path: "/crops/:cropName", element: <CropInformation /> },
 
-//  not found page
-{ path: "*", element: <NotFound /> },
-	  
+	// Admin routes
+	{
+		path: "/admin",
+		element: <AdminLayout />,
+		children: [
+			{ index: true, element: <AdminDashboard /> },
+			{ path: "users", element: <AdminUsers /> },
+			{ path: "kyc", element: <AdminKYC /> },
+			{ path: "crops", element: <AdminCrops /> },
+			{ path: "master-data", element: <AdminMasterData /> },
+			{ path: "devices", element: <AdminDevices /> },
+			{ path: "subscriptions", element: <AdminSubscriptions /> },
+		],
+	},
+
+	// Not found page
+	{ path: "*", element: <NotFound /> },
 ]);
 
 function App() {
- 
 	return (
 		<>
 			<RouterProvider router={router} />

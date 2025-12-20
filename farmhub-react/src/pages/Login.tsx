@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Wrapper from '../layouts/Wrapper';
 import HeaderTwo from '../layouts/headers/HeaderTwo';
 import FooterOne from '../layouts/footers/FooterOne';
+import { authAPI } from '../services/api';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -37,30 +38,49 @@ const Login: React.FC = () => {
     }, 1000);
   };
 
+  const [error, setError] = useState('');
+
   // Handle password login
-  const handlePasswordLogin = (e: React.FormEvent) => {
+  const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (phoneNumber.length === 10 && password) {
       setLoading(true);
-      // Simulate API call
-      setTimeout(() => {
+      setError('');
+      try {
+        const response = await authAPI.login({ mobileNumber: phoneNumber, password });
+        const { token, user } = response.data;
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        if (user.role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/profile');
+        }
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Login failed. Please try again.');
+      } finally {
         setLoading(false);
-        navigate('/');
-      }, 1500);
+      }
     }
   };
 
   // Handle OTP login - send OTP
-  const handleSendOTP = (e: React.FormEvent) => {
+  const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     if (phoneNumber.length === 10) {
       setLoading(true);
-      // Simulate API call
-      setTimeout(() => {
-        setLoading(false);
+      setError('');
+      try {
+        await authAPI.loginOtp({ mobileNumber: phoneNumber });
         setStep('otp');
         startTimer();
-      }, 1000);
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Failed to send OTP. Please try again.');
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -100,15 +120,28 @@ const Login: React.FC = () => {
   };
 
   // Handle OTP verification
-  const handleVerifyOTP = (e: React.FormEvent) => {
+  const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     const otpValue = otp.join('');
     if (otpValue.length === 6) {
       setLoading(true);
-      setTimeout(() => {
+      setError('');
+      try {
+        const response = await authAPI.verifyLoginOtp({ mobileNumber: phoneNumber, otp: otpValue });
+        const { token, user } = response.data;
+        localStorage.setItem('token', token);
+        localStorage.setItem('user', JSON.stringify(user));
+        if (user.role === 'admin') {
+          navigate('/admin');
+        } else {
+          navigate('/profile');
+        }
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Invalid OTP. Please try again.');
+      } finally {
         setLoading(false);
-        navigate('/');
-      }, 1500);
+      }
     }
   };
 

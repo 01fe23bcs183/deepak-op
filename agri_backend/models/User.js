@@ -75,7 +75,7 @@ const userSchema = new mongoose.Schema({
 });
 
 // Pre-save hook for farmerId generation and password hashing
-userSchema.pre('save', async function(next) {
+userSchema.pre('save', async function() {
     // Generate unique farmerId for new farmers
     if (this.isNew && this.role === 'farmer' && !this.farmerId) {
         const count = await mongoose.model('User').countDocuments({ role: 'farmer' });
@@ -87,8 +87,6 @@ userSchema.pre('save', async function(next) {
         const salt = await bcrypt.genSalt(10);
         this.password = await bcrypt.hash(this.password, salt);
     }
-    
-    next();
 });
 
 // Compare password method
