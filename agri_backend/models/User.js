@@ -74,23 +74,21 @@ const userSchema = new mongoose.Schema({
     timestamps: true
 });
 
-// Generate unique farmerId before saving
+// Pre-save hook for farmerId generation and password hashing
 userSchema.pre('save', async function(next) {
+    // Generate unique farmerId for new farmers
     if (this.isNew && this.role === 'farmer' && !this.farmerId) {
         const count = await mongoose.model('User').countDocuments({ role: 'farmer' });
         this.farmerId = `FRM-${String(count + 1).padStart(6, '0')}`;
     }
-    next();
-});
-
-// Hash password before saving
-userSchema.pre('save', async function () {
-    if (!this.isModified('password')) {
-        return;
+    
+    // Hash password if modified
+    if (this.isModified('password')) {
+        const salt = await bcrypt.genSalt(10);
+        this.password = await bcrypt.hash(this.password, salt);
     }
-
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
+    
+    next();
 });
 
 // Compare password method

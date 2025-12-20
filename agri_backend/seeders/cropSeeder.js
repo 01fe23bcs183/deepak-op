@@ -4,107 +4,89 @@ require('dotenv').config();
 
 const crops = [
     {
-        cropId: 'RICE001',
+        cropId: 'rice001',
         cropName: 'Rice',
         icon: 'rice',
-        category: 'Cereals',
+        category: 'Cereal',
         season: ['Kharif', 'Rabi'],
         duration: '120-150 days',
         description: 'Staple food crop of India',
         details: {
             scientificName: 'Oryza sativa',
             climate: {
-                temperature: { min: 20, max: 35, optimal: 25 },
-                rainfall: { min: 1000, max: 2000 },
-                humidity: { min: 60, max: 80 }
+                temperature: '20-35°C (optimal 25°C)',
+                rainfall: '1000-2000 mm',
+                humidity: '60-80%'
             },
-            soil: {
-                type: ['Clay', 'Loamy'],
-                ph: { min: 5.5, max: 7.0 },
-                drainage: 'Poor to moderate'
-            },
+            soil: ['Clay', 'Loamy'],
             cultivation: {
                 seedRate: '40-50 kg/ha',
                 spacing: '20x15 cm',
-                sowingDepth: '2-3 cm',
-                nurseryDays: 25
+                depth: '2-3 cm'
             }
         }
     },
     {
-        cropId: 'WHEAT001',
+        cropId: 'wheat001',
         cropName: 'Wheat',
         icon: 'wheat',
-        category: 'Cereals',
+        category: 'Cereal',
         season: ['Rabi'],
         duration: '120-150 days',
         description: 'Major rabi cereal crop',
         details: {
             scientificName: 'Triticum aestivum',
             climate: {
-                temperature: { min: 10, max: 25, optimal: 20 },
-                rainfall: { min: 500, max: 750 },
-                humidity: { min: 50, max: 70 }
+                temperature: '10-25°C (optimal 20°C)',
+                rainfall: '500-750 mm',
+                humidity: '50-70%'
             },
-            soil: {
-                type: ['Loamy', 'Clay Loam'],
-                ph: { min: 6.0, max: 7.5 },
-                drainage: 'Good'
-            },
+            soil: ['Loamy', 'Clay Loam'],
             cultivation: {
                 seedRate: '100-125 kg/ha',
                 spacing: '22.5 cm row spacing',
-                sowingDepth: '5-6 cm'
+                depth: '5-6 cm'
             }
         }
     },
     {
-        cropId: 'TOMATO001',
+        cropId: 'tomato001',
         cropName: 'Tomato',
         icon: 'tomato',
-        category: 'Vegetables',
+        category: 'Vegetable',
         season: ['Kharif', 'Rabi', 'Summer'],
         duration: '90-120 days',
         description: 'Popular vegetable crop',
         details: {
             scientificName: 'Solanum lycopersicum',
             climate: {
-                temperature: { min: 15, max: 30, optimal: 22 },
-                rainfall: { min: 500, max: 1000 },
-                humidity: { min: 50, max: 70 }
+                temperature: '15-30°C (optimal 22°C)',
+                rainfall: '500-1000 mm',
+                humidity: '50-70%'
             },
-            soil: {
-                type: ['Sandy Loam', 'Loamy'],
-                ph: { min: 6.0, max: 7.0 },
-                drainage: 'Good'
-            },
+            soil: ['Sandy Loam', 'Loamy'],
             cultivation: {
                 seedRate: '400-500 g/ha',
-                spacing: '60x45 cm',
-                transplantAge: '25-30 days'
+                spacing: '60x45 cm'
             }
         }
     },
     {
-        cropId: 'COTTON001',
+        cropId: 'cotton001',
         cropName: 'Cotton',
         icon: 'cotton',
-        category: 'Fiber Crops',
+        category: 'Fiber',
         season: ['Kharif'],
         duration: '150-180 days',
         description: 'Major fiber crop',
         details: {
             scientificName: 'Gossypium hirsutum',
             climate: {
-                temperature: { min: 20, max: 35, optimal: 28 },
-                rainfall: { min: 600, max: 1200 },
-                humidity: { min: 50, max: 70 }
+                temperature: '20-35°C (optimal 28°C)',
+                rainfall: '600-1200 mm',
+                humidity: '50-70%'
             },
-            soil: {
-                type: ['Black', 'Alluvial'],
-                ph: { min: 6.0, max: 8.0 },
-                drainage: 'Good'
-            },
+            soil: ['Black', 'Alluvial'],
             cultivation: {
                 seedRate: '15-20 kg/ha',
                 spacing: '90x60 cm'
@@ -112,25 +94,21 @@ const crops = [
         }
     },
     {
-        cropId: 'SUGARCANE001',
+        cropId: 'sugarcane001',
         cropName: 'Sugarcane',
         icon: 'sugarcane',
-        category: 'Cash Crops',
+        category: 'Cash Crop',
         season: ['Perennial'],
         duration: '12-18 months',
         description: 'Major sugar producing crop',
         details: {
             scientificName: 'Saccharum officinarum',
             climate: {
-                temperature: { min: 20, max: 35, optimal: 28 },
-                rainfall: { min: 1500, max: 2500 },
-                humidity: { min: 70, max: 85 }
+                temperature: '20-35°C (optimal 28°C)',
+                rainfall: '1500-2500 mm',
+                humidity: '70-85%'
             },
-            soil: {
-                type: ['Loamy', 'Clay Loam'],
-                ph: { min: 6.0, max: 8.0 },
-                drainage: 'Good'
-            },
+            soil: ['Loamy', 'Clay Loam'],
             cultivation: {
                 seedRate: '40000-50000 setts/ha',
                 spacing: '90 cm row spacing'
@@ -138,51 +116,42 @@ const crops = [
         }
     },
     {
-        cropId: 'MANGO001',
+        cropId: 'mango001',
         cropName: 'Mango',
         icon: 'mango',
-        category: 'Fruits',
+        category: 'Fruit',
         season: ['Perennial'],
         duration: '3-6 years to fruit',
         description: 'King of fruits',
         details: {
             scientificName: 'Mangifera indica',
             climate: {
-                temperature: { min: 24, max: 45, optimal: 30 },
-                rainfall: { min: 750, max: 2500 },
-                humidity: { min: 50, max: 80 }
+                temperature: '24-45°C (optimal 30°C)',
+                rainfall: '750-2500 mm',
+                humidity: '50-80%'
             },
-            soil: {
-                type: ['Alluvial', 'Laterite', 'Red'],
-                ph: { min: 5.5, max: 7.5 },
-                drainage: 'Good'
-            },
+            soil: ['Alluvial', 'Laterite', 'Red'],
             cultivation: {
-                spacing: '10x10 m',
-                plantingTime: 'July-August'
+                spacing: '10x10 m'
             }
         }
     },
     {
-        cropId: 'GROUNDNUT001',
+        cropId: 'groundnut001',
         cropName: 'Groundnut',
         icon: 'groundnut',
-        category: 'Oilseeds',
+        category: 'Oilseed',
         season: ['Kharif', 'Rabi'],
         duration: '100-130 days',
         description: 'Major oilseed crop',
         details: {
             scientificName: 'Arachis hypogaea',
             climate: {
-                temperature: { min: 20, max: 30, optimal: 25 },
-                rainfall: { min: 500, max: 1000 },
-                humidity: { min: 50, max: 70 }
+                temperature: '20-30°C (optimal 25°C)',
+                rainfall: '500-1000 mm',
+                humidity: '50-70%'
             },
-            soil: {
-                type: ['Sandy Loam', 'Red Sandy'],
-                ph: { min: 6.0, max: 7.0 },
-                drainage: 'Good'
-            },
+            soil: ['Sandy Loam', 'Red Sandy'],
             cultivation: {
                 seedRate: '100-120 kg/ha',
                 spacing: '30x10 cm'
@@ -190,25 +159,21 @@ const crops = [
         }
     },
     {
-        cropId: 'POTATO001',
+        cropId: 'potato001',
         cropName: 'Potato',
         icon: 'potato',
-        category: 'Vegetables',
+        category: 'Vegetable',
         season: ['Rabi'],
         duration: '90-120 days',
         description: 'Major vegetable crop',
         details: {
             scientificName: 'Solanum tuberosum',
             climate: {
-                temperature: { min: 15, max: 25, optimal: 20 },
-                rainfall: { min: 500, max: 750 },
-                humidity: { min: 60, max: 80 }
+                temperature: '15-25°C (optimal 20°C)',
+                rainfall: '500-750 mm',
+                humidity: '60-80%'
             },
-            soil: {
-                type: ['Sandy Loam', 'Loamy'],
-                ph: { min: 5.5, max: 6.5 },
-                drainage: 'Good'
-            },
+            soil: ['Sandy Loam', 'Loamy'],
             cultivation: {
                 seedRate: '2000-2500 kg/ha',
                 spacing: '60x20 cm'
@@ -216,25 +181,21 @@ const crops = [
         }
     },
     {
-        cropId: 'ONION001',
+        cropId: 'onion001',
         cropName: 'Onion',
         icon: 'onion',
-        category: 'Vegetables',
+        category: 'Vegetable',
         season: ['Kharif', 'Rabi'],
         duration: '120-150 days',
         description: 'Important spice vegetable',
         details: {
             scientificName: 'Allium cepa',
             climate: {
-                temperature: { min: 13, max: 24, optimal: 18 },
-                rainfall: { min: 650, max: 750 },
-                humidity: { min: 50, max: 70 }
+                temperature: '13-24°C (optimal 18°C)',
+                rainfall: '650-750 mm',
+                humidity: '50-70%'
             },
-            soil: {
-                type: ['Sandy Loam', 'Loamy'],
-                ph: { min: 6.0, max: 7.0 },
-                drainage: 'Good'
-            },
+            soil: ['Sandy Loam', 'Loamy'],
             cultivation: {
                 seedRate: '8-10 kg/ha',
                 spacing: '15x10 cm'
@@ -242,25 +203,21 @@ const crops = [
         }
     },
     {
-        cropId: 'CHILLI001',
+        cropId: 'chilli001',
         cropName: 'Chilli',
         icon: 'chilli',
-        category: 'Spices',
+        category: 'Spice',
         season: ['Kharif', 'Rabi'],
         duration: '150-180 days',
         description: 'Important spice crop',
         details: {
             scientificName: 'Capsicum annuum',
             climate: {
-                temperature: { min: 20, max: 30, optimal: 25 },
-                rainfall: { min: 600, max: 1200 },
-                humidity: { min: 50, max: 70 }
+                temperature: '20-30°C (optimal 25°C)',
+                rainfall: '600-1200 mm',
+                humidity: '50-70%'
             },
-            soil: {
-                type: ['Sandy Loam', 'Loamy'],
-                ph: { min: 6.0, max: 7.0 },
-                drainage: 'Good'
-            },
+            soil: ['Sandy Loam', 'Loamy'],
             cultivation: {
                 seedRate: '1.5-2 kg/ha',
                 spacing: '60x45 cm'
