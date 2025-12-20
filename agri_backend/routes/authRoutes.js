@@ -1,7 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const { body } = require('express-validator');
-const { register, login, getMe } = require('../controllers/authController');
+const { 
+    register, 
+    verifyOtp, 
+    login, 
+    loginOtp, 
+    verifyLoginOtp, 
+    forgotPassword, 
+    resetPassword, 
+    getMe 
+} = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 
 /**
@@ -123,73 +132,70 @@ router.post(
     '/register',
     [
         body('fullName').trim().isLength({ min: 3 }).withMessage('Full name must be at least 3 characters'),
-        body('email').isEmail().normalizeEmail().withMessage('Please provide a valid email'),
-        body('phoneNumber').matches(/^[0-9]{10,15}$/).withMessage('Please provide a valid phone number'),
-        body('place').trim().notEmpty().withMessage('Place is required'),
+        body('mobileNumber').matches(/^[0-9]{10,15}$/).withMessage('Please provide a valid mobile number'),
+        body('email').optional().isEmail().normalizeEmail().withMessage('Please provide a valid email'),
         body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
     ],
     register
 );
 
-/**
- * @swagger
- * /api/auth/login:
- *   post:
- *     summary: Login user
- *     tags: [Authentication]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/Login'
- *     responses:
- *       200:
- *         description: Login successful
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                   example: true
- *                 message:
- *                   type: string
- *                   example: Login successful
- *                 data:
- *                   type: object
- *                   properties:
- *                     token:
- *                       type: string
- *                       example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
- *                     user:
- *                       type: object
- *                       properties:
- *                         id:
- *                           type: string
- *                         fullName:
- *                           type: string
- *                         email:
- *                           type: string
- *                         phoneNumber:
- *                           type: string
- *                         place:
- *                           type: string
- *                         role:
- *                           type: string
- *       401:
- *         description: Invalid credentials
- *       500:
- *         description: Server error
- */
+// Verify OTP for registration
+router.post(
+    '/verify-otp',
+    [
+        body('tempToken').notEmpty().withMessage('Token is required'),
+        body('otp').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits')
+    ],
+    verifyOtp
+);
+
+// Login with password
 router.post(
     '/login',
     [
-        body('email').isEmail().normalizeEmail().withMessage('Please provide a valid email'),
+        body('mobileNumber').matches(/^[0-9]{10,15}$/).withMessage('Please provide a valid mobile number'),
         body('password').notEmpty().withMessage('Password is required')
     ],
     login
+);
+
+// Request OTP for login
+router.post(
+    '/login-otp',
+    [
+        body('mobileNumber').matches(/^[0-9]{10,15}$/).withMessage('Please provide a valid mobile number')
+    ],
+    loginOtp
+);
+
+// Verify login OTP
+router.post(
+    '/verify-login-otp',
+    [
+        body('tempToken').notEmpty().withMessage('Token is required'),
+        body('otp').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits')
+    ],
+    verifyLoginOtp
+);
+
+// Forgot password - request OTP
+router.post(
+    '/forgot-password',
+    [
+        body('mobileNumber').matches(/^[0-9]{10,15}$/).withMessage('Please provide a valid mobile number')
+    ],
+    forgotPassword
+);
+
+// Reset password with OTP
+router.post(
+    '/reset-password',
+    [
+        body('tempToken').notEmpty().withMessage('Token is required'),
+        body('otp').isLength({ min: 6, max: 6 }).withMessage('OTP must be 6 digits'),
+        body('newPassword').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+    ],
+    resetPassword
 );
 
 /**

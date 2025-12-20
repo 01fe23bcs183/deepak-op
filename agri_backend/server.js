@@ -11,6 +11,11 @@ const Command = require("./models/Command");
 const { swaggerUi, specs } = require("./config/swagger");
 const authRoutes = require("./routes/authRoutes");
 const deviceInventoryRoutes = require("./routes/deviceInventoryRoutes");
+const kycRoutes = require("./routes/kycRoutes");
+const profileRoutes = require("./routes/profileRoutes");
+const cropRoutes = require("./routes/cropRoutes");
+const alertRoutes = require("./routes/alertRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 require('dotenv').config();
 
 // ======================================================
@@ -111,6 +116,11 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, {
 // ======================================================
 app.use('/api/auth', authRoutes);
 app.use('/api/devices', deviceInventoryRoutes);
+app.use('/api/kyc', kycRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/crops', cropRoutes);
+app.use('/api/alerts', alertRoutes);
+app.use('/api/admin', adminRoutes);
 
 // ======================================================
 // EXPRESS REST API
@@ -119,21 +129,56 @@ app.use('/api/devices', deviceInventoryRoutes);
 // Home route
 app.get("/", (req, res) => {
     res.json({
-        status: "NodeJS MQTT Server Running",
+        status: "FarmHub IoT Backend Running",
         devices: Object.keys(deviceData),
         endpoints: {
             api_docs: "/api-docs",
             auth: {
                 register: "POST /api/auth/register",
+                verify_otp: "POST /api/auth/verify-otp",
                 login: "POST /api/auth/login",
+                login_otp: "POST /api/auth/login-otp",
+                verify_login_otp: "POST /api/auth/verify-login-otp",
+                forgot_password: "POST /api/auth/forgot-password",
+                reset_password: "POST /api/auth/reset-password",
                 profile: "GET /api/auth/me"
             },
-            device_inventory: {
+            kyc: {
+                submit: "POST /api/kyc/submit",
+                my_kyc: "GET /api/kyc/my-kyc",
+                update: "PUT /api/kyc/update/:kycId",
+                add_plot: "POST /api/kyc/add-plot"
+            },
+            profile: {
+                get: "GET /api/profile/me",
+                update: "PUT /api/profile/update"
+            },
+            crops: {
+                list: "GET /api/crops",
+                categories: "GET /api/crops/categories",
+                details: "GET /api/crops/:cropId"
+            },
+            alerts: {
+                my_alerts: "GET /api/alerts/my-alerts",
+                mark_read: "PUT /api/alerts/:alertId/read",
+                mark_all_read: "PUT /api/alerts/read-all"
+            },
+            devices: {
                 register_device: "POST /api/devices (Admin)",
                 get_all_devices: "GET /api/devices (Admin)",
                 verify_device: "GET /api/devices/verify/:device_id (Public)",
                 claim_device: "POST /api/devices/claim/:device_id (User)",
                 my_devices: "GET /api/devices/my-devices (User)"
+            },
+            admin: {
+                users: "GET /api/admin/users",
+                kyc_pending: "GET /api/admin/kyc/pending",
+                kyc_verify: "PUT /api/admin/kyc/:kycId/verify",
+                devices: "GET /api/admin/devices",
+                subscriptions: "GET /api/admin/subscriptions",
+                crops: "POST/PUT/DELETE /api/admin/crops",
+                master_data: "GET/POST/PUT/DELETE /api/admin/master-data",
+                analytics: "GET /api/admin/analytics/dashboard"
             }
         }
     });

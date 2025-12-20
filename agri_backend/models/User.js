@@ -10,21 +10,24 @@ const userSchema = new mongoose.Schema({
     },
     email: {
         type: String,
-        required: [true, 'Email is required'],
-        unique: true,
         lowercase: true,
         trim: true,
         match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, 'Please enter a valid email']
     },
+    mobileNumber: {
+        type: String,
+        required: [true, 'Mobile number is required'],
+        unique: true,
+        trim: true,
+        match: [/^[0-9]{10,15}$/, 'Please enter a valid mobile number']
+    },
     phoneNumber: {
         type: String,
-        required: [true, 'Phone number is required'],
         trim: true,
         match: [/^[0-9]{10,15}$/, 'Please enter a valid phone number']
     },
     place: {
         type: String,
-        required: [true, 'Place is required'],
         trim: true
     },
     password: {
@@ -35,12 +38,33 @@ const userSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ['user', 'admin'],
-        default: 'user'
+        enum: ['farmer', 'admin'],
+        default: 'farmer'
+    },
+    farmerId: {
+        type: String,
+        unique: true,
+        sparse: true
+    },
+    kycStatus: {
+        type: String,
+        enum: ['pending', 'submitted', 'verified', 'rejected'],
+        default: 'pending'
+    },
+    kycDetailsId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'KYCDetails'
+    },
+    subscriptionId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Subscription'
     },
     isActive: {
         type: Boolean,
         default: true
+    },
+    lastLogin: {
+        type: Date
     },
     createdAt: {
         type: Date,
@@ -48,6 +72,15 @@ const userSchema = new mongoose.Schema({
     }
 }, {
     timestamps: true
+});
+
+// Generate unique farmerId before saving
+userSchema.pre('save', async function(next) {
+    if (this.isNew && this.role === 'farmer' && !this.farmerId) {
+        const count = await mongoose.model('User').countDocuments({ role: 'farmer' });
+        this.farmerId = `FRM-${String(count + 1).padStart(6, '0')}`;
+    }
+    next();
 });
 
 // Hash password before saving
