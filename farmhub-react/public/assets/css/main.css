@@ -1681,7 +1681,7 @@ span {
   background: var(--p900-clr);
 }
 .footer-section.footer-style1 .footer-widget-wrapperv01 {
-  padding: 264px 0 80px;
+  padding: 80px 0 40px;
 }
 .footer-section .footer-wheat {
   position: absolute;
@@ -1693,7 +1693,7 @@ span {
   background: var(--p900-clr);
 }
 .footer-section.footer-style2 .footer-widget-wrapperv02 {
-  padding: 212px 0 80px;
+  padding: 80px 0 40px;
 }
 .footer-section.footer-style2 .footer-widget-wrapperv02 .letter-pragraph {
   color: rgba(255, 255, 255, 0.7);
@@ -1746,7 +1746,7 @@ span {
   z-index: 1;
 }
 .footer-section.footer-style3 .footer-widget-wrapperv03 {
-  padding: 80px 0;
+  padding: 60px 0 30px;
 }
 
 .single-footer-widget .widget-head {

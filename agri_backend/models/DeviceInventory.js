@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { getMainDB } = require('../database/multiConnection');
 
 const deviceInventorySchema = new mongoose.Schema({
     device_id: {
@@ -75,4 +76,28 @@ const deviceInventorySchema = new mongoose.Schema({
     timestamps: true
 });
 
-module.exports = mongoose.model('DeviceInventory', deviceInventorySchema);
+// Export using Proxy to defer database connection
+module.exports = (() => {
+    let model = null;
+
+    const getModel = () => {
+        if (!model) {
+            model = getMainDB().model('DeviceInventory', deviceInventorySchema);
+        }
+        return model;
+    };
+
+    return new Proxy(function() {}, {
+        get: function(target, prop) {
+            return getModel()[prop];
+        },
+        apply: function(target, thisArg, args) {
+            const Model = getModel();
+            return Model.apply(thisArg, args);
+        },
+        construct: function(target, args) {
+            const Model = getModel();
+            return new Model(...args);
+        }
+    });
+})();

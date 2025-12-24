@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { validationResult } = require('express-validator');
+const { sendOTP } = require('../utils/smsService');
 
 // In-memory OTP storage (replace with Redis in production)
 const otpStore = new Map();
@@ -24,14 +25,28 @@ const generateOTP = () => {
     return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
-// Store OTP with expiry
-const storeOTP = (mobileNumber, otp, purpose) => {
+// Store OTP with expiry and send SMS
+const storeOTP = async (mobileNumber, otp, purpose) => {
     const key = `${mobileNumber}_${purpose}`;
     otpStore.set(key, {
         otp,
         expiresAt: Date.now() + 10 * 60 * 1000 // 10 minutes
     });
-    console.log(`OTP for ${mobileNumber} (${purpose}): ${otp}`); // For development
+
+    // Log OTP for development
+    console.log(`📱 OTP for ${mobileNumber} (${purpose}): ${otp}`);
+
+    // Send SMS via Malert.io
+    try {
+        const smsResult = await sendOTP(mobileNumber, otp);
+        if (smsResult.success) {
+            console.log(`✅ SMS sent successfully to ${mobileNumber}`);
+        } else {
+            console.log(`⚠️ SMS sending failed for ${mobileNumber}: ${smsResult.error}`);
+        }
+    } catch (error) {
+        console.error(`❌ Error sending SMS to ${mobileNumber}:`, error.message);
+    }
 };
 
 // Verify OTP

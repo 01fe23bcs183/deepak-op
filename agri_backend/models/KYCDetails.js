@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { getMainDB } = require('../database/multiConnection');
 
 const cropSchema = new mongoose.Schema({
     cropName: {
@@ -12,22 +13,16 @@ const cropSchema = new mongoose.Schema({
         type: String,
         enum: ['Kharif', 'Rabi', 'Summer', 'Perennial']
     },
-    areaUnderCrop: {
-        type: Number
-    },
-    sowingDate: {
-        type: Date
-    },
     harvestWindow: {
         type: String
     },
-    farmingPractice: {
-        type: String,
-        enum: ['Organic', 'Conventional', 'Integrated']
-    },
     majorProblems: [{
         type: String
-    }]
+    }],
+    isPrimary: {
+        type: Boolean,
+        default: false
+    }
 }, { _id: false });
 
 const farmPlotSchema = new mongoose.Schema({
@@ -37,9 +32,6 @@ const farmPlotSchema = new mongoose.Schema({
     ownershipType: {
         type: String,
         enum: ['Owner', 'Tenant', 'Lease', 'Sharecropper']
-    },
-    landDocumentRef: {
-        type: String
     },
     totalArea: {
         type: Number
@@ -90,18 +82,9 @@ const kycDetailsSchema = new mongoose.Schema({
         gender: {
             type: String,
             enum: ['Male', 'Female', 'Other']
-        },
-        dateOfBirth: {
-            type: Date
-        },
-        ageGroup: {
-            type: String
         }
     },
     contact: {
-        mobileNumber: {
-            type: String
-        },
         alternateMobile: {
             type: String
         },
@@ -130,9 +113,6 @@ const kycDetailsSchema = new mongoose.Schema({
             type: String
         },
         village: {
-            type: String
-        },
-        gramPanchayat: {
             type: String
         },
         fullAddress: {
@@ -185,4 +165,28 @@ kycDetailsSchema.pre('save', function(next) {
     next();
 });
 
-module.exports = mongoose.model('KYCDetails', kycDetailsSchema);
+// Export using Proxy to defer database connection
+module.exports = (() => {
+    let model = null;
+
+    const getModel = () => {
+        if (!model) {
+            model = getMainDB().model('KYCDetails', kycDetailsSchema);
+        }
+        return model;
+    };
+
+    return new Proxy(function() {}, {
+        get: function(target, prop) {
+            return getModel()[prop];
+        },
+        apply: function(target, thisArg, args) {
+            const Model = getModel();
+            return Model.apply(thisArg, args);
+        },
+        construct: function(target, args) {
+            const Model = getModel();
+            return new Model(...args);
+        }
+    });
+})();

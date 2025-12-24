@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { getMainDB } = require('../database/multiConnection');
 
 const userSchema = new mongoose.Schema({
     fullName: {
@@ -78,10 +79,11 @@ const userSchema = new mongoose.Schema({
 userSchema.pre('save', async function() {
     // Generate unique farmerId for new farmers
     if (this.isNew && this.role === 'farmer' && !this.farmerId) {
-        const count = await mongoose.model('User').countDocuments({ role: 'farmer' });
+        const User = getMainDB().model('User');
+        const count = await User.countDocuments({ role: 'farmer' });
         this.farmerId = `FRM-${String(count + 1).padStart(6, '0')}`;
     }
-    
+
     // Hash password if modified
     if (this.isModified('password')) {
         const salt = await bcrypt.genSalt(10);
@@ -94,4 +96,29 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
     return await bcrypt.compare(candidatePassword, this.password);
 };
 
-module.exports = mongoose.model('User', userSchema);
+// Export a getter function that creates/returns the model
+// This ensures getMainDB() is only called after database connection is established
+module.exports = (() => {
+    let model = null;
+
+    const getModel = () => {
+        if (!model) {
+            model = getMainDB().model('User', userSchema);
+        }
+        return model;
+    };
+
+    return new Proxy(function() {}, {
+        get: function(target, prop) {
+            return getModel()[prop];
+        },
+        apply: function(target, thisArg, args) {
+            const Model = getModel();
+            return Model.apply(thisArg, args);
+        },
+        construct: function(target, args) {
+            const Model = getModel();
+            return new Model(...args);
+        }
+    });
+})();

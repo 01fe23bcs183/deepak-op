@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { getMainDB } = require('../database/multiConnection');
 
 const paymentHistorySchema = new mongoose.Schema({
     amount: {
@@ -104,4 +105,28 @@ subscriptionSchema.methods.isSubscriptionActive = function() {
     return this.status === 'Active' && new Date() <= this.endDate;
 };
 
-module.exports = mongoose.model('Subscription', subscriptionSchema);
+// Export using Proxy to defer database connection
+module.exports = (() => {
+    let model = null;
+
+    const getModel = () => {
+        if (!model) {
+            model = getMainDB().model('Subscription', subscriptionSchema);
+        }
+        return model;
+    };
+
+    return new Proxy(function() {}, {
+        get: function(target, prop) {
+            return getModel()[prop];
+        },
+        apply: function(target, thisArg, args) {
+            const Model = getModel();
+            return Model.apply(thisArg, args);
+        },
+        construct: function(target, args) {
+            const Model = getModel();
+            return new Model(...args);
+        }
+    });
+})();

@@ -39,6 +39,8 @@ const Login: React.FC = () => {
   };
 
   const [error, setError] = useState('');
+  const [tempToken, setTempToken] = useState('');
+  const [resetTempToken, setResetTempToken] = useState('');
 
   // Handle password login
   const handlePasswordLogin = async (e: React.FormEvent) => {
@@ -48,13 +50,15 @@ const Login: React.FC = () => {
       setError('');
       try {
         const response = await authAPI.login({ mobileNumber: phoneNumber, password });
-        const { token, user } = response.data;
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        if (user.role === 'admin') {
-          navigate('/admin');
-        } else {
-          navigate('/profile');
+        if (response.data.success) {
+          const { token, user } = response.data;
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(user));
+          if (user.role === 'admin') {
+            navigate('/admin');
+          } else {
+            navigate('/profile');
+          }
         }
       } catch (err: unknown) {
         const error = err as { response?: { data?: { message?: string } } };
@@ -72,9 +76,12 @@ const Login: React.FC = () => {
       setLoading(true);
       setError('');
       try {
-        await authAPI.loginOtp({ mobileNumber: phoneNumber });
-        setStep('otp');
-        startTimer();
+        const response = await authAPI.loginOtp({ mobileNumber: phoneNumber });
+        if (response.data.success) {
+          setTempToken(response.data.tempToken);
+          setStep('otp');
+          startTimer();
+        }
       } catch (err: unknown) {
         const error = err as { response?: { data?: { message?: string } } };
         setError(error.response?.data?.message || 'Failed to send OTP. Please try again.');
@@ -127,14 +134,16 @@ const Login: React.FC = () => {
       setLoading(true);
       setError('');
       try {
-        const response = await authAPI.verifyLoginOtp({ mobileNumber: phoneNumber, otp: otpValue });
-        const { token, user } = response.data;
-        localStorage.setItem('token', token);
-        localStorage.setItem('user', JSON.stringify(user));
-        if (user.role === 'admin') {
-          navigate('/admin');
-        } else {
-          navigate('/profile');
+        const response = await authAPI.verifyLoginOtp({ tempToken, otp: otpValue });
+        if (response.data.success) {
+          const { token, user } = response.data;
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(user));
+          if (user.role === 'admin') {
+            navigate('/admin');
+          } else {
+            navigate('/profile');
+          }
         }
       } catch (err: unknown) {
         const error = err as { response?: { data?: { message?: string } } };
@@ -146,11 +155,22 @@ const Login: React.FC = () => {
   };
 
   // Resend OTP
-  const handleResendOTP = () => {
+  const handleResendOTP = async () => {
     if (canResend) {
-      setOtp(['', '', '', '', '', '']);
-      startTimer();
-      console.log('OTP resent to:', phoneNumber);
+      setLoading(true);
+      try {
+        const response = await authAPI.loginOtp({ mobileNumber: phoneNumber });
+        if (response.data.success) {
+          setTempToken(response.data.tempToken);
+          setOtp(['', '', '', '', '', '']);
+          startTimer();
+        }
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Failed to resend OTP');
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
@@ -163,15 +183,24 @@ const Login: React.FC = () => {
   };
 
   // Handle Forgot Password - Send OTP
-  const handleForgotPasswordSubmit = (e: React.FormEvent) => {
+  const handleForgotPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (resetPhone.length === 10) {
       setLoading(true);
-      setTimeout(() => {
+      setError('');
+      try {
+        const response = await authAPI.forgotPassword({ mobileNumber: resetPhone });
+        if (response.data.success) {
+          setResetTempToken(response.data.tempToken);
+          setResetOtpSent(true);
+          startTimer();
+        }
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Failed to send OTP');
+      } finally {
         setLoading(false);
-        setResetOtpSent(true);
-        startTimer();
-      }, 1000);
+      }
     }
   };
 
@@ -190,20 +219,32 @@ const Login: React.FC = () => {
   };
 
   // Handle Reset Password
-  const handleResetPassword = (e: React.FormEvent) => {
+  const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (resetOtp.join('').length === 6 && newPassword && newPassword === confirmPassword) {
       setLoading(true);
-      setTimeout(() => {
+      setError('');
+      try {
+        const response = await authAPI.resetPassword({
+          tempToken: resetTempToken,
+          otp: resetOtp.join(''),
+          newPassword
+        });
+        if (response.data.success) {
+          alert('Password reset successfully!');
+          setStep('login');
+          setResetPhone('');
+          setNewPassword('');
+          setConfirmPassword('');
+          setResetOtp(['', '', '', '', '', '']);
+          setResetOtpSent(false);
+        }
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Failed to reset password');
+      } finally {
         setLoading(false);
-        alert('Password reset successfully!');
-        setStep('login');
-        setResetPhone('');
-        setNewPassword('');
-        setConfirmPassword('');
-        setResetOtp(['', '', '', '', '', '']);
-        setResetOtpSent(false);
-      }, 1500);
+      }
     }
   };
 
@@ -369,6 +410,14 @@ const Login: React.FC = () => {
                             </button>
                           </div>
 
+                          {/* Error Message */}
+                          {error && (
+                            <div className="alert alert-danger py-2 mb-3" role="alert">
+                              <i className="fas fa-exclamation-circle me-2"></i>
+                              {error}
+                            </div>
+                          )}
+
                           <button
                             type="submit"
                             className="btn btn-lg w-100 text-white mb-3"
@@ -436,6 +485,14 @@ const Login: React.FC = () => {
                               <small className="text-danger mt-1">Please enter a valid 10-digit mobile number</small>
                             )}
                           </div>
+
+                          {/* Error Message */}
+                          {error && (
+                            <div className="alert alert-danger py-2 mb-3" role="alert">
+                              <i className="fas fa-exclamation-circle me-2"></i>
+                              {error}
+                            </div>
+                          )}
 
                           <button
                             type="submit"
