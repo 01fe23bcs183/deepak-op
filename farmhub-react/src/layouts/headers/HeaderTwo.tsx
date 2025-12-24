@@ -5,13 +5,16 @@ import NavMenu from './menu/NavMenu'
 import useSticky from '../../hooks/use-sticky'
 import Offcanvas from '../../components/common/Offcanvas'
 import SearchBar from '../../components/common/SearchBar'
+import { useLanguage } from '../../context/LanguageContext'
 
 export default function HeaderTwo() {
 
 	const { sticky } = useSticky()
   const navigate = useNavigate()
+  const { language, setLanguage, languages } = useLanguage()
   const [open, setOpen] = useState(false)
   const [serchOpen, setSearchOpen] = useState(false)
+  const [langDropdownOpen, setLangDropdownOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [user, setUser] = useState<any>(null)
 
@@ -61,12 +64,72 @@ export default function HeaderTwo() {
                     </nav>
                   </div>
                 </div>
-                <div className="search-adjust">
-                  <a style={{cursor: "pointer"}} className="search-trigger d-center" onClick={() => setSearchOpen(!serchOpen)}>
-                    <i className="fa-solid fa-magnifying-glass"></i>
-                  </a>
+                                <div className="search-adjust">
+                                  <a style={{cursor: "pointer"}} className="search-trigger d-center" onClick={() => setSearchOpen(!serchOpen)}>
+                                    <i className="fa-solid fa-magnifying-glass"></i>
+                                  </a>
 
-                  {isAuthenticated && (
+                                  {/* Language Selector Dropdown */}
+                                  <div className="position-relative d-inline-block mx-2">
+                                    <button
+                                      className="btn btn-sm d-flex align-items-center"
+                                      style={{
+                                        background: 'transparent',
+                                        border: '1px solid #1f4e3d',
+                                        borderRadius: '20px',
+                                        padding: '5px 12px',
+                                        color: '#1f4e3d',
+                                        fontSize: '14px',
+                                        cursor: 'pointer'
+                                      }}
+                                      onClick={() => setLangDropdownOpen(!langDropdownOpen)}
+                                    >
+                                      <i className="fa-solid fa-globe me-1"></i>
+                                      {languages.find(l => l.code === language)?.nativeName || 'English'}
+                                      <i className={`fa-solid fa-chevron-${langDropdownOpen ? 'up' : 'down'} ms-1`} style={{fontSize: '10px'}}></i>
+                                    </button>
+                                    {langDropdownOpen && (
+                                      <div
+                                        className="position-absolute bg-white shadow-lg"
+                                        style={{
+                                          top: '100%',
+                                          right: 0,
+                                          minWidth: '150px',
+                                          borderRadius: '8px',
+                                          zIndex: 1000,
+                                          marginTop: '5px',
+                                          overflow: 'hidden'
+                                        }}
+                                      >
+                                        {languages.map((lang) => (
+                                          <button
+                                            key={lang.code}
+                                            className="d-block w-100 text-start border-0"
+                                            style={{
+                                              padding: '10px 15px',
+                                              background: language === lang.code ? '#f0f9f6' : 'white',
+                                              color: '#1f4e3d',
+                                              cursor: 'pointer',
+                                              fontSize: '14px',
+                                              borderBottom: '1px solid #eee'
+                                            }}
+                                            onClick={() => {
+                                              setLanguage(lang.code);
+                                              setLangDropdownOpen(false);
+                                            }}
+                                          >
+                                            <span>{lang.nativeName}</span>
+                                            <small className="text-muted ms-2">({lang.name})</small>
+                                            {language === lang.code && (
+                                              <i className="fa-solid fa-check float-end" style={{color: '#10b981'}}></i>
+                                            )}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  {isAuthenticated && (
                     <>
                       <Link to="/profile" className="d-center mx-3" style={{fontSize: '20px', color: '#1f4e3d'}} title="My Profile">
                         <i className="fa-solid fa-user-circle"></i>

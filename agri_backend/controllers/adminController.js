@@ -205,7 +205,48 @@ exports.verifyKYC = async (req, res) => {
             kycStatus: status
         });
 
-        // Create alert for user
+        // If KYC is verified, automatically create a 1-year Basic subscription
+        let subscription = null;
+        if (status === 'verified') {
+            // Check if user already has an active subscription
+            const existingSub = await Subscription.findOne({
+                userId: kyc.userId,
+                status: 'Active'
+            });
+
+            if (!existingSub) {
+                const startDate = new Date();
+                const endDate = new Date();
+                endDate.setFullYear(endDate.getFullYear() + 1); // 1-year subscription
+
+                subscription = await Subscription.create({
+                    userId: kyc.userId,
+                    planType: 'Basic',
+                    planDetails: Subscription.getPlanDetails('Basic'),
+                    startDate,
+                    endDate,
+                    status: 'Active',
+                    autoRenew: false,
+                    createdBy: req.user._id
+                });
+
+                // Update user with subscription reference
+                await User.findByIdAndUpdate(kyc.userId, {
+                    subscriptionId: subscription._id
+                });
+
+                // Create alert for subscription activation
+                await Alert.create({
+                    userId: kyc.userId,
+                    alertType: 'subscription',
+                    severity: 'info',
+                    title: 'Free 1-Year Subscription Activated',
+                    message: 'Congratulations! Your KYC has been verified and you have received a free 1-year Basic subscription.'
+                });
+            }
+        }
+
+        // Create alert for KYC status
         await Alert.create({
             userId: kyc.userId,
             alertType: 'system',
@@ -218,7 +259,13 @@ exports.verifyKYC = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            message: `KYC ${status} successfully`
+            message: `KYC ${status} successfully`,
+            subscription: subscription ? {
+                id: subscription._id,
+                planType: subscription.planType,
+                startDate: subscription.startDate,
+                endDate: subscription.endDate
+            } : null
         });
     } catch (error) {
         console.error('Verify KYC Error:', error);

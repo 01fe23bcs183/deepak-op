@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Wrapper from '../layouts/Wrapper';
 import HeaderTwo from '../layouts/headers/HeaderTwo';
 import FooterOne from '../layouts/footers/FooterOne';
+import { masterDataAPI, kycAPI } from '../services/api';
 
 interface DeviceInfo {
   deviceId: string;
@@ -21,17 +22,19 @@ interface DeviceInfo {
 
 interface KYCPlot {
   plotId: string;
-  plotNumber: string;
-  plotName: string;
+  plotNumber?: string;
+  plotName?: string;
   totalArea: number;
   areaUnit: string;
-  crops: string[];
+  crops: Array<{ cropName: string }>;
   soilType: string;
-  state: string;
-  district: string;
-  taluk: string;
-  village: string;
-  fullAddress: string;
+  ownershipType?: string;
+  landDocumentRef?: string;
+}
+
+interface MasterDataItem {
+  name: string;
+  description?: string;
 }
 
 const DeviceSetup: React.FC = () => {
@@ -39,6 +42,7 @@ const DeviceSetup: React.FC = () => {
   const [step, setStep] = useState<'tutorial' | 'scan' | 'form' | 'success'>('tutorial');
   const [showScanner, setShowScanner] = useState(false);
   const [selectedPlotId, setSelectedPlotId] = useState<string>('new');
+  const [loading, setLoading] = useState(true);
   const [deviceInfo, setDeviceInfo] = useState<DeviceInfo>({
     deviceId: '',
     deviceName: '',
@@ -54,61 +58,75 @@ const DeviceSetup: React.FC = () => {
     location: ''
   });
 
-  // Mock KYC Plots Data (from farmer's KYC)
-  const kycPlots: KYCPlot[] = [
-    {
-      plotId: 'PLOT-001',
-      plotNumber: 'P-001',
-      plotName: 'North Field A',
-      totalArea: 5.5,
-      areaUnit: 'acres',
-      crops: ['Rice', 'Wheat'],
-      soilType: 'Loamy Soil',
-      state: 'Karnataka',
-      district: 'Belgaum',
-      taluk: 'Bailhongal',
-      village: 'Managundi',
-      fullAddress: 'Near Water Tank, Managundi Village, Bailhongal'
-    },
-    {
-      plotId: 'PLOT-002',
-      plotNumber: 'P-002',
-      plotName: 'South Field B',
-      totalArea: 3.2,
-      areaUnit: 'acres',
-      crops: ['Cotton', 'Sugarcane'],
-      soilType: 'Black Soil',
-      state: 'Karnataka',
-      district: 'Belgaum',
-      taluk: 'Bailhongal',
-      village: 'Managundi',
-      fullAddress: 'Near Main Road, Managundi Village, Bailhongal'
-    }
-  ];
+  // State for KYC plots from backend
+  const [kycPlots, setKycPlots] = useState<KYCPlot[]>([]);
+  const [kycAddress, setKycAddress] = useState<{
+    state: string;
+    district: string;
+    taluk: string;
+    village: string;
+    fullAddress: string;
+  } | null>(null);
 
-  const cropOptions = [
-    'Rice', 'Wheat', 'Corn', 'Cotton', 'Sugarcane',
-    'Tomato', 'Potato', 'Onion', 'Cabbage', 'Carrot',
-    'Beans', 'Peas', 'Cucumber', 'Lettuce', 'Spinach'
-  ];
+  // State for master data from backend
+  const [cropOptions, setCropOptions] = useState<string[]>([]);
+  const [soilTypes, setSoilTypes] = useState<string[]>([]);
+  const [stateOptions, setStateOptions] = useState<string[]>([]);
 
-  const soilTypes = [
-    'Clay Soil',
-    'Sandy Soil',
-    'Loamy Soil',
-    'Silt Soil',
-    'Peaty Soil',
-    'Chalky Soil',
-    'Black Soil',
-    'Red Soil',
-    'Alluvial Soil'
-  ];
+  // Fetch master data and KYC plots from backend
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch master data
+        const [cropsRes, soilRes, statesRes] = await Promise.all([
+          masterDataAPI.getByType('crop_category').catch(() => ({ data: { data: [] } })),
+          masterDataAPI.getByType('soil_type').catch(() => ({ data: { data: [] } })),
+          masterDataAPI.getByType('state').catch(() => ({ data: { data: [] } }))
+        ]);
 
-  const stateOptions = [
-    'Karnataka', 'Maharashtra', 'Tamil Nadu', 'Andhra Pradesh',
-    'Telangana', 'Kerala', 'Gujarat', 'Rajasthan', 'Punjab',
-    'Haryana', 'Uttar Pradesh', 'Madhya Pradesh', 'West Bengal', 'Other'
-  ];
+        // Set master data from backend or use fallback
+        if (cropsRes.data?.data?.length > 0) {
+          setCropOptions(cropsRes.data.data.map((item: MasterDataItem) => item.name));
+        } else {
+          setCropOptions(['Rice', 'Wheat', 'Corn', 'Cotton', 'Sugarcane', 'Tomato', 'Potato', 'Onion', 'Cabbage', 'Carrot', 'Beans', 'Peas', 'Cucumber', 'Lettuce', 'Spinach']);
+        }
+
+        if (soilRes.data?.data?.length > 0) {
+          setSoilTypes(soilRes.data.data.map((item: MasterDataItem) => item.name));
+        } else {
+          setSoilTypes(['Clay Soil', 'Sandy Soil', 'Loamy Soil', 'Silt Soil', 'Peaty Soil', 'Chalky Soil', 'Black Soil', 'Red Soil', 'Alluvial Soil']);
+        }
+
+        if (statesRes.data?.data?.length > 0) {
+          setStateOptions(statesRes.data.data.map((item: MasterDataItem) => item.name));
+        } else {
+          setStateOptions(['Karnataka', 'Maharashtra', 'Tamil Nadu', 'Andhra Pradesh', 'Telangana', 'Kerala', 'Gujarat', 'Rajasthan', 'Punjab', 'Haryana', 'Uttar Pradesh', 'Madhya Pradesh', 'West Bengal', 'Other']);
+        }
+
+        // Fetch KYC plots for the logged-in farmer
+        try {
+          const kycRes = await kycAPI.getMyKYC();
+          if (kycRes.data?.kyc?.farmPlots) {
+            setKycPlots(kycRes.data.kyc.farmPlots);
+          }
+          if (kycRes.data?.kyc?.address) {
+            setKycAddress(kycRes.data.kyc.address);
+          }
+        } catch (kycError) {
+          console.log('No KYC data found or user not logged in');
+        }
+
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const handleScanQR = () => {
     setShowScanner(true);
@@ -124,44 +142,45 @@ const DeviceSetup: React.FC = () => {
     }, 2000);
   };
 
-  const handlePlotSelection = (plotId: string) => {
-    setSelectedPlotId(plotId);
+    const handlePlotSelection = (plotId: string) => {
+      setSelectedPlotId(plotId);
 
-    if (plotId === 'new') {
-      // Reset to empty form
-      setDeviceInfo({
-        ...deviceInfo,
-        plotNumber: '',
-        plotName: '',
-        acres: '',
-        crops: [],
-        soilType: '',
-        state: '',
-        district: '',
-        taluk: '',
-        village: '',
-        location: ''
-      });
-    } else {
-      // Auto-fill from selected KYC plot
-      const selectedPlot = kycPlots.find(plot => plot.plotId === plotId);
-      if (selectedPlot) {
+      if (plotId === 'new') {
+        // Reset to empty form
         setDeviceInfo({
           ...deviceInfo,
-          plotNumber: selectedPlot.plotNumber,
-          plotName: selectedPlot.plotName,
-          acres: selectedPlot.totalArea.toString(),
-          crops: [...selectedPlot.crops],
-          soilType: selectedPlot.soilType,
-          state: selectedPlot.state,
-          district: selectedPlot.district,
-          taluk: selectedPlot.taluk,
-          village: selectedPlot.village,
-          location: selectedPlot.fullAddress
+          plotNumber: '',
+          plotName: '',
+          acres: '',
+          crops: [],
+          soilType: '',
+          state: '',
+          district: '',
+          taluk: '',
+          village: '',
+          location: ''
         });
+      } else {
+        // Auto-fill from selected KYC plot
+        const plotIndex = parseInt(plotId);
+        const selectedPlot = kycPlots[plotIndex];
+        if (selectedPlot) {
+          setDeviceInfo({
+            ...deviceInfo,
+            plotNumber: selectedPlot.plotNumber || `Plot-${plotIndex + 1}`,
+            plotName: selectedPlot.plotName || `Farm Plot ${plotIndex + 1}`,
+            acres: selectedPlot.totalArea.toString(),
+            crops: selectedPlot.crops.map(c => c.cropName),
+            soilType: selectedPlot.soilType,
+            state: kycAddress?.state || '',
+            district: kycAddress?.district || '',
+            taluk: kycAddress?.taluk || '',
+            village: kycAddress?.village || '',
+            location: kycAddress?.fullAddress || ''
+          });
+        }
       }
-    }
-  };
+    };
 
   const handleCropToggle = (crop: string) => {
     setDeviceInfo(prev => ({
@@ -356,22 +375,22 @@ const DeviceSetup: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Plot Selection Dropdown */}
-                        <div className="mb-4">
-                          <label className="form-label fw-semibold">Select Plot <span className="text-danger">*</span></label>
-                          <select
-                            className="form-select"
-                            value={selectedPlotId}
-                            onChange={(e) => handlePlotSelection(e.target.value)}
-                            style={{ borderRadius: '10px' }}
-                          >
-                            <option value="new">➕ Add New Plot (Enter Details Manually)</option>
-                            {kycPlots.map((plot) => (
-                              <option key={plot.plotId} value={plot.plotId}>
-                                {plot.plotName} ({plot.plotNumber}) - {plot.totalArea} {plot.areaUnit} - {plot.crops.join(', ')}
-                              </option>
-                            ))}
-                          </select>
+                                                {/* Plot Selection Dropdown */}
+                                                <div className="mb-4">
+                                                  <label className="form-label fw-semibold">Select Plot <span className="text-danger">*</span></label>
+                                                  <select
+                                                    className="form-select"
+                                                    value={selectedPlotId}
+                                                    onChange={(e) => handlePlotSelection(e.target.value)}
+                                                    style={{ borderRadius: '10px' }}
+                                                  >
+                                                    <option value="new">+ Add New Plot (Enter Details Manually)</option>
+                                                    {kycPlots.map((plot, index) => (
+                                                      <option key={index} value={index.toString()}>
+                                                        {plot.plotName || `Farm Plot ${index + 1}`} ({plot.plotNumber || `Plot-${index + 1}`}) - {plot.totalArea} {plot.areaUnit} - {plot.crops.map(c => c.cropName).join(', ')}
+                                                      </option>
+                                                    ))}
+                                                  </select>
                           {selectedPlotId !== 'new' && (
                             <small className="text-success d-block mt-2">
                               <i className="fas fa-info-circle me-1"></i>

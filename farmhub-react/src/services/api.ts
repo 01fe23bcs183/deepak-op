@@ -138,4 +138,24 @@ export const alertsAPI = {
   markAllAsRead: () => api.put('/alerts/read-all'),
 };
 
+// Master Data APIs (Public)
+export const masterDataAPI = {
+  getAll: () => api.get('/master-data'),
+  getByType: (type: string) => api.get(`/master-data/${type}`),
+};
+
+// Subscription APIs
+export const subscriptionAPI = {
+  getMySubscription: () => api.get('/profile/subscription'),
+  updateSubscription: (data: object) => api.put('/profile/subscription', data),
+};
+
+// Device Data APIs
+export const deviceDataAPI = {
+  getDeviceData: (deviceId: string, params?: { startDate?: string; endDate?: string; limit?: number }) =>
+    api.get(`/devices/${deviceId}/data`, { params }),
+  getDeviceHistory: (deviceId: string, params?: { days?: number }) =>
+    api.get(`/devices/${deviceId}/history`, { params }),
+};
+
 export default api;

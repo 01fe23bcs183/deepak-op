@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Wrapper from '../layouts/Wrapper';
 import HeaderTwo from '../layouts/headers/HeaderTwo';
 import FooterOne from '../layouts/footers/FooterOne';
+import { profileAPI } from '../services/api';
 
 interface FarmerData {
   personalInfo: {
@@ -48,75 +49,107 @@ interface FarmerData {
 }
 
 export default function FarmerProfile() {
-  // Mock data - In real app, this would come from API/context
-  const [farmerData] = useState<FarmerData>({
+  const [loading, setLoading] = useState(true);
+  const [farmerData, setFarmerData] = useState<FarmerData>({
     personalInfo: {
-      fullName: 'Rajesh Kumar',
-      mobileNumber: '+91 98765 43210',
-      email: 'rajesh.kumar@example.com',
-      farmerId: 'FH2024001',
+      fullName: '',
+      mobileNumber: '',
+      email: '',
+      farmerId: '',
     },
     kycDetails: {
-      status: 'Completed',
-      aadharNumber: 'XXXX XXXX 1234',
-      panNumber: 'ABCDE1234F',
-      bankAccountNumber: 'XXXX XXXX 5678',
-      ifscCode: 'SBIN0001234',
-      address: '123 Village Road',
-      city: 'Mysore',
-      state: 'Karnataka',
-      pincode: '570001',
+      status: 'Not Started',
+      aadharNumber: '',
+      panNumber: '',
+      bankAccountNumber: '',
+      ifscCode: '',
+      address: '',
+      city: '',
+      state: '',
+      pincode: '',
     },
-    devices: [
-      {
-        deviceId: 'DEV001',
-        deviceName: 'Smart Soil Sensor Pro',
-        plotNumber: 'P-101',
-        plotName: 'North Field',
-        acres: '5',
-        crops: ['Rice', 'Wheat'],
-        soilType: 'Loamy',
-        state: 'Karnataka',
-        district: 'Mysore',
-        taluk: 'Mysore',
-        village: 'Hemmige',
-        purchaseDate: '2024-01-15',
-        status: 'Active',
-      },
-      {
-        deviceId: 'DEV002',
-        deviceName: 'Weather Station',
-        plotNumber: 'P-102',
-        plotName: 'South Field',
-        acres: '3',
-        crops: ['Cotton'],
-        soilType: 'Clay',
-        state: 'Karnataka',
-        district: 'Mysore',
-        taluk: 'Mysore',
-        village: 'Hemmige',
-        purchaseDate: '2024-02-20',
-        status: 'Active',
-      },
-    ],
+    devices: [],
     subscription: {
-      planType: 'Premium',
-      startDate: '2024-01-01',
-      endDate: '2024-12-31',
-      status: 'Active',
-      price: '₹12,000/year',
-      features: [
-        'Unlimited Device Monitoring',
-        'Real-time Alerts',
-        'Weather Predictions',
-        'Crop Advisory',
-        'Market Price Updates',
-        '24/7 Support',
-      ],
+      planType: '',
+      startDate: '',
+      endDate: '',
+      status: 'Expired',
+      price: '',
+      features: [],
     },
   });
 
   const [activeTab, setActiveTab] = useState<'overview' | 'devices' | 'subscription' | 'kyc'>('overview');
+
+  // Fetch profile data from backend
+  useEffect(() => {
+    const fetchProfileData = async () => {
+      try {
+        setLoading(true);
+        const response = await profileAPI.getProfile();
+        const { user, kyc, subscription, devices } = response.data;
+
+        // Map backend data to frontend format
+        const mappedData: FarmerData = {
+          personalInfo: {
+            fullName: user?.fullName || '',
+            mobileNumber: user?.mobileNumber || '',
+            email: user?.email || '',
+            farmerId: user?.farmerId || '',
+          },
+          kycDetails: {
+            status: user?.kycStatus === 'verified' ? 'Completed' : user?.kycStatus === 'submitted' ? 'Pending' : 'Not Started',
+            aadharNumber: kyc?.identity?.aadharNumber ? `XXXX XXXX ${kyc.identity.aadharNumber.slice(-4)}` : '',
+            panNumber: kyc?.identity?.panNumber || '',
+            bankAccountNumber: kyc?.bankDetails?.accountNumber ? `XXXX XXXX ${kyc.bankDetails.accountNumber.slice(-4)}` : '',
+            ifscCode: kyc?.bankDetails?.ifscCode || '',
+            address: kyc?.address?.fullAddress || '',
+            city: kyc?.address?.district || '',
+            state: kyc?.address?.state || '',
+            pincode: kyc?.address?.pinCode || '',
+          },
+          devices: (devices || []).map((device: any) => ({
+            deviceId: device.device_id || '',
+            deviceName: device.device_name || '',
+            plotNumber: device.plot_number || '',
+            plotName: device.plot_name || '',
+            acres: device.acres || '',
+            crops: device.crops || [],
+            soilType: device.soil_type || '',
+            state: device.state || '',
+            district: device.district || '',
+            taluk: device.taluk || '',
+            village: device.village || '',
+            purchaseDate: device.claimed_at ? new Date(device.claimed_at).toISOString().split('T')[0] : '',
+            status: device.isActive ? 'Active' : 'Inactive',
+          })),
+          subscription: subscription ? {
+            planType: subscription.planType || '',
+            startDate: subscription.startDate ? new Date(subscription.startDate).toISOString().split('T')[0] : '',
+            endDate: subscription.endDate ? new Date(subscription.endDate).toISOString().split('T')[0] : '',
+            status: subscription.status === 'Active' ? 'Active' : subscription.status === 'Expired' ? 'Expired' : 'Expiring Soon',
+            price: subscription.planDetails?.pricePerMonth ? `₹${subscription.planDetails.pricePerMonth * 12}/year` : '',
+            features: subscription.planDetails?.features || [],
+          } : {
+            planType: 'No Subscription',
+            startDate: '',
+            endDate: '',
+            status: 'Expired',
+            price: '',
+            features: [],
+          },
+        };
+
+        setFarmerData(mappedData);
+      } catch (error) {
+        console.error('Error fetching profile data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfileData();
+  }, []);
 
   const getStatusBadgeClass = (status: string) => {
     switch (status) {

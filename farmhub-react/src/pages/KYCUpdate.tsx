@@ -3,7 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import Wrapper from '../layouts/Wrapper';
 import HeaderTwo from '../layouts/headers/HeaderTwo';
 import FooterOne from '../layouts/footers/FooterOne';
-import { kycAPI } from '../services/api';
+import { kycAPI, masterDataAPI } from '../services/api';
+
+interface MasterDataItem {
+  name: string;
+  description?: string;
+}
 
 interface FarmerIdentity {
   fullName: string;
@@ -108,23 +113,18 @@ const KYCUpdate: React.FC = () => {
     soilTestReport: '',
   });
 
-  // Master Data
-  const genderOptions = ['Male', 'Female', 'Other', 'Prefer not to say'];
-  const ageGroups = ['18-30', '31-45', '46-60', '61-75', 'Above 75'];
-  const languageOptions = ['English', 'Hindi', 'Kannada', 'Telugu', 'Tamil', 'Marathi'];
-  const communicationChannels = ['SMS', 'WhatsApp', 'Phone Call', 'In-App Notification', 'Email'];
-
-  const stateOptions = ['Karnataka', 'Maharashtra', 'Tamil Nadu', 'Andhra Pradesh', 'Telangana', 'Kerala', 'Other'];
-  const ownershipTypes = ['Owner', 'Tenant', 'Lease', 'Sharecropper'];
-  const waterSources = ['Borewell', 'Canal', 'Open Well', 'River', 'Pond', 'Tanker', 'Rainwater Harvesting'];
-  const irrigationMethods = ['Flood', 'Furrow', 'Drip', 'Sprinkler', 'Rain-gun'];
-  const soilTypes = ['Red Soil', 'Black Soil', 'Loamy Soil', 'Sandy Soil', 'Laterite Soil', 'Alluvial Soil', 'Clay Soil'];
-
-  // Crop-related master data
-  const cropOptions = ['Rice', 'Wheat', 'Cotton', 'Sugarcane', 'Corn', 'Tomato', 'Potato', 'Onion', 'Banana', 'Groundnut', 'Soybean', 'Chili', 'Other'];
-  const seasonOptions = ['Kharif', 'Rabi', 'Summer', 'Perennial'];
-  const farmingPracticeOptions = ['Organic', 'Conventional', 'Integrated'];
-  const problemOptions = ['Pest Attack', 'Disease', 'Water Scarcity', 'Excess Water', 'Nutrition Deficiency', 'Low Market Price', 'Labor Shortage', 'Seed Quality', 'Weather Damage', 'Weed Problem'];
+    // Master Data - fetched from backend with fallback defaults
+    const [genderOptions, setGenderOptions] = useState<string[]>(['Male', 'Female', 'Other', 'Prefer not to say']);
+    const [languageOptions, setLanguageOptions] = useState<string[]>(['English', 'Hindi', 'Kannada', 'Telugu', 'Tamil', 'Marathi']);
+    const [communicationChannels, setCommunicationChannels] = useState<string[]>(['SMS', 'WhatsApp', 'Phone Call', 'In-App Notification', 'Email']);
+    const [stateOptions, setStateOptions] = useState<string[]>(['Karnataka', 'Maharashtra', 'Tamil Nadu', 'Andhra Pradesh', 'Telangana', 'Kerala', 'Other']);
+    const [ownershipTypes, setOwnershipTypes] = useState<string[]>(['Owner', 'Tenant', 'Lease', 'Sharecropper']);
+    const [waterSources, setWaterSources] = useState<string[]>(['Borewell', 'Canal', 'Open Well', 'River', 'Pond', 'Tanker', 'Rainwater Harvesting']);
+    const [irrigationMethods, setIrrigationMethods] = useState<string[]>(['Flood', 'Furrow', 'Drip', 'Sprinkler', 'Rain-gun']);
+    const [soilTypes, setSoilTypes] = useState<string[]>(['Red Soil', 'Black Soil', 'Loamy Soil', 'Sandy Soil', 'Laterite Soil', 'Alluvial Soil', 'Clay Soil']);
+    const [cropOptions, setCropOptions] = useState<string[]>(['Rice', 'Wheat', 'Cotton', 'Sugarcane', 'Corn', 'Tomato', 'Potato', 'Onion', 'Banana', 'Groundnut', 'Soybean', 'Chili', 'Other']);
+    const [seasonOptions, setSeasonOptions] = useState<string[]>(['Kharif', 'Rabi', 'Summer', 'Perennial']);
+    const [problemOptions, setProblemOptions] = useState<string[]>(['Pest Attack', 'Disease', 'Water Scarcity', 'Excess Water', 'Nutrition Deficiency', 'Low Market Price', 'Labor Shortage', 'Seed Quality', 'Weather Damage', 'Weed Problem']);
 
   // State for current crop being added
   const [currentCrop, setCurrentCrop] = useState<CropInfo>({
@@ -139,52 +139,102 @@ const KYCUpdate: React.FC = () => {
   // State for multiple crop selection
   const [selectedCropNames, setSelectedCropNames] = useState<string[]>([]);
 
-  // Load existing KYC data on component mount
-  useEffect(() => {
-    const loadKYCData = async () => {
-      try {
-        setLoading(true);
-        const response = await kycAPI.getMyKYC();
-        const kycData = response.data.kyc;
+    // Load master data from backend
+    useEffect(() => {
+      const loadMasterData = async () => {
+        try {
+          const [
+            genderRes,
+            languageRes,
+            communicationRes,
+            stateRes,
+            ownershipRes,
+            waterRes,
+            irrigationRes,
+            soilRes,
+            cropRes,
+            seasonRes,
+            problemRes
+          ] = await Promise.all([
+            masterDataAPI.getByType('gender').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('language').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('communication_channel').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('state').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('ownership_type').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('water_source').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('irrigation_method').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('soil_type').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('crop_category').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('season').catch(() => ({ data: { data: [] } })),
+            masterDataAPI.getByType('problem').catch(() => ({ data: { data: [] } }))
+          ]);
 
-        if (kycData) {
-          setExistingKYC(kycData);
-          // Populate form with existing data
-          if (kycData.identity) {
-            setRegistrationData((prev) => ({
-              ...prev,
-              identity: kycData.identity,
-            }));
-          }
-          if (kycData.contact) {
-            setRegistrationData((prev) => ({
-              ...prev,
-              contact: kycData.contact,
-            }));
-          }
-          if (kycData.address) {
-            setRegistrationData((prev) => ({
-              ...prev,
-              address: kycData.address,
-            }));
-          }
-          if (kycData.farmPlots && kycData.farmPlots.length > 0) {
-            setRegistrationData((prev) => ({
-              ...prev,
-              farmPlots: kycData.farmPlots,
-            }));
-          }
+          // Update state with fetched data if available
+          if (genderRes.data?.data?.length > 0) setGenderOptions(genderRes.data.data.map((item: MasterDataItem) => item.name));
+          if (languageRes.data?.data?.length > 0) setLanguageOptions(languageRes.data.data.map((item: MasterDataItem) => item.name));
+          if (communicationRes.data?.data?.length > 0) setCommunicationChannels(communicationRes.data.data.map((item: MasterDataItem) => item.name));
+          if (stateRes.data?.data?.length > 0) setStateOptions(stateRes.data.data.map((item: MasterDataItem) => item.name));
+          if (ownershipRes.data?.data?.length > 0) setOwnershipTypes(ownershipRes.data.data.map((item: MasterDataItem) => item.name));
+          if (waterRes.data?.data?.length > 0) setWaterSources(waterRes.data.data.map((item: MasterDataItem) => item.name));
+          if (irrigationRes.data?.data?.length > 0) setIrrigationMethods(irrigationRes.data.data.map((item: MasterDataItem) => item.name));
+          if (soilRes.data?.data?.length > 0) setSoilTypes(soilRes.data.data.map((item: MasterDataItem) => item.name));
+          if (cropRes.data?.data?.length > 0) setCropOptions(cropRes.data.data.map((item: MasterDataItem) => item.name));
+          if (seasonRes.data?.data?.length > 0) setSeasonOptions(seasonRes.data.data.map((item: MasterDataItem) => item.name));
+          if (problemRes.data?.data?.length > 0) setProblemOptions(problemRes.data.data.map((item: MasterDataItem) => item.name));
+        } catch (error) {
+          console.log('Error loading master data, using defaults:', error);
         }
-      } catch (error: any) {
-        console.log('No existing KYC data found or error loading:', error);
-        // If no KYC found, continue with empty form
-      } finally {
-        setLoading(false);
-      }
-    };
+      };
 
-    loadKYCData();
-  }, []);
+      loadMasterData();
+    }, []);
+
+    // Load existing KYC data on component mount
+    useEffect(() => {
+      const loadKYCData = async () => {
+        try {
+          setLoading(true);
+          const response = await kycAPI.getMyKYC();
+          const kycData = response.data.kyc;
+
+          if (kycData) {
+            setExistingKYC(kycData);
+            // Populate form with existing data
+            if (kycData.identity) {
+              setRegistrationData((prev) => ({
+                ...prev,
+                identity: kycData.identity,
+              }));
+            }
+            if (kycData.contact) {
+              setRegistrationData((prev) => ({
+                ...prev,
+                contact: kycData.contact,
+              }));
+            }
+            if (kycData.address) {
+              setRegistrationData((prev) => ({
+                ...prev,
+                address: kycData.address,
+              }));
+            }
+            if (kycData.farmPlots && kycData.farmPlots.length > 0) {
+              setRegistrationData((prev) => ({
+                ...prev,
+                farmPlots: kycData.farmPlots,
+              }));
+            }
+          }
+        } catch (error: any) {
+          console.log('No existing KYC data found or error loading:', error);
+          // If no KYC found, continue with empty form
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      loadKYCData();
+    }, []);
 
   const handleIdentityChange = (field: keyof FarmerIdentity, value: string) => {
     setRegistrationData({
@@ -402,16 +452,82 @@ const KYCUpdate: React.FC = () => {
     );
   }
 
-  return (
-    <Wrapper>
-      <HeaderTwo />
+    // Check if KYC can be edited based on status
+    const canEditKYC = () => {
+      if (!existingKYC) return true; // New KYC can always be created
+      // Allow editing if status is 'draft', 'rejected', or 'pending' (before verification)
+      return ['draft', 'rejected', 'pending', 'submitted'].includes(existingKYC.status);
+    };
 
-      <section className="py-5" style={{ backgroundColor: '#f8f9fa', minHeight: '80vh' }}>
-        <div className="container">
+    // Get status badge color
+    const getStatusBadgeClass = (status: string) => {
+      switch (status) {
+        case 'verified': return 'bg-success';
+        case 'submitted': return 'bg-info';
+        case 'pending': return 'bg-warning';
+        case 'rejected': return 'bg-danger';
+        default: return 'bg-secondary';
+      }
+    };
 
-          <div className="row justify-content-center">
-            <div className="col-lg-10 col-xl-9">
-              {/* Modern Progress Bar */}
+    // Get status message
+    const getStatusMessage = (status: string) => {
+      switch (status) {
+        case 'verified': return 'Your KYC has been verified. You cannot edit your details.';
+        case 'submitted': return 'Your KYC is under review. You can still make changes until it is verified.';
+        case 'pending': return 'Your KYC is pending. Please complete all required fields.';
+        case 'rejected': return 'Your KYC was rejected. Please review and update your details.';
+        default: return 'Please complete your KYC to access all features.';
+      }
+    };
+
+    return (
+      <Wrapper>
+        <HeaderTwo />
+
+        <section className="py-5" style={{ backgroundColor: '#f8f9fa', minHeight: '80vh' }}>
+          <div className="container">
+
+            <div className="row justify-content-center">
+              <div className="col-lg-10 col-xl-9">
+                {/* KYC Status Banner */}
+                {existingKYC && (
+                  <div className={`alert ${existingKYC.status === 'verified' ? 'alert-success' : existingKYC.status === 'rejected' ? 'alert-danger' : 'alert-info'} mb-4`} style={{ borderRadius: '16px' }}>
+                    <div className="d-flex align-items-center justify-content-between">
+                      <div className="d-flex align-items-center">
+                        <i className={`fas ${existingKYC.status === 'verified' ? 'fa-check-circle' : existingKYC.status === 'rejected' ? 'fa-times-circle' : 'fa-info-circle'} fa-2x me-3`}></i>
+                        <div>
+                          <h6 className="mb-1 fw-bold">
+                            KYC Status: <span className={`badge ${getStatusBadgeClass(existingKYC.status)}`}>{existingKYC.status?.toUpperCase() || 'NOT STARTED'}</span>
+                          </h6>
+                          <p className="mb-0 small">{getStatusMessage(existingKYC.status)}</p>
+                          {existingKYC.rejectionReason && (
+                            <p className="mb-0 small text-danger mt-1">
+                              <strong>Reason:</strong> {existingKYC.rejectionReason}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {canEditKYC() && existingKYC.status !== 'draft' && (
+                        <span className="badge bg-primary">
+                          <i className="fas fa-edit me-1"></i>Edit Allowed
+                        </span>
+                      )}
+                      {!canEditKYC() && (
+                        <span className="badge bg-secondary">
+                          <i className="fas fa-lock me-1"></i>Locked
+                        </span>
+                      )}
+                    </div>
+                    {existingKYC.updatedAt && (
+                      <div className="mt-2 small text-muted">
+                        Last updated: {new Date(existingKYC.updatedAt).toLocaleDateString()} at {new Date(existingKYC.updatedAt).toLocaleTimeString()}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Modern Progress Bar */}
               <div className="card border-0 shadow-lg mb-4" style={{ borderRadius: '20px', overflow: 'hidden' }}>
                 <div className="card-body p-4">
                   <div className="d-flex justify-content-between align-items-center mb-4">

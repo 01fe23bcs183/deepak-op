@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminAPI } from '../../services/api';
 import { QRCodeSVG } from 'qrcode.react';
 
@@ -19,6 +20,7 @@ interface Device {
 }
 
 const AdminDevices: React.FC = () => {
+  const navigate = useNavigate();
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -277,29 +279,38 @@ const AdminDevices: React.FC = () => {
                         <td className="py-3 text-muted">
                           {new Date(device.createdAt).toLocaleDateString()}
                         </td>
-                        <td className="py-3 text-center">
-                          <button
-                            className="btn btn-sm btn-outline-success me-2"
-                            onClick={() => handleShowQR(device)}
-                            title="View QR Code"
-                          >
-                            <i className="fas fa-qrcode"></i>
-                          </button>
-                          <button
-                            className="btn btn-sm btn-outline-primary me-2"
-                            onClick={() => handleEdit(device)}
-                            title="Edit device"
-                          >
-                            <i className="fas fa-edit"></i>
-                          </button>
-                          <button
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => handleDeleteClick(device)}
-                            title="Delete device"
-                          >
-                            <i className="fas fa-trash"></i>
-                          </button>
-                        </td>
+                                                <td className="py-3 text-center">
+                                                  {device.is_claimed && (
+                                                    <button
+                                                      className="btn btn-sm btn-outline-info me-2"
+                                                      onClick={() => navigate('/device-data', { state: { deviceId: device.device_id, deviceName: device.device_name } })}
+                                                      title="View Device Data"
+                                                    >
+                                                      <i className="fas fa-chart-line"></i>
+                                                    </button>
+                                                  )}
+                                                  <button
+                                                    className="btn btn-sm btn-outline-success me-2"
+                                                    onClick={() => handleShowQR(device)}
+                                                    title="View QR Code"
+                                                  >
+                                                    <i className="fas fa-qrcode"></i>
+                                                  </button>
+                                                  <button
+                                                    className="btn btn-sm btn-outline-primary me-2"
+                                                    onClick={() => handleEdit(device)}
+                                                    title="Edit device"
+                                                  >
+                                                    <i className="fas fa-edit"></i>
+                                                  </button>
+                                                  <button
+                                                    className="btn btn-sm btn-outline-danger"
+                                                    onClick={() => handleDeleteClick(device)}
+                                                    title="Delete device"
+                                                  >
+                                                    <i className="fas fa-trash"></i>
+                                                  </button>
+                                                </td>
                       </tr>
                     ))
                   ) : (

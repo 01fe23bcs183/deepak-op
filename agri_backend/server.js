@@ -8,6 +8,8 @@ const connectDB = require("./database/connection");
 const Device = require("./models/Device");
 const SensorData = require("./models/SensorData");
 const Command = require("./models/Command");
+const Alert = require("./models/Alert");
+const DeviceInventory = require("./models/DeviceInventory");
 const { swaggerUi, specs } = require("./config/swagger");
 const authRoutes = require("./routes/authRoutes");
 const deviceInventoryRoutes = require("./routes/deviceInventoryRoutes");
@@ -16,6 +18,7 @@ const profileRoutes = require("./routes/profileRoutes");
 const cropRoutes = require("./routes/cropRoutes");
 const alertRoutes = require("./routes/alertRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const masterDataRoutes = require("./routes/masterDataRoutes");
 require('dotenv').config();
 
 // ======================================================
@@ -49,6 +52,141 @@ client.on("connect", () => {
     client.subscribe(MQTT_SUB_TOPIC);
     console.log("📡 Subscribed to:", MQTT_SUB_TOPIC);
 });
+
+// Sensor thresholds for alerts
+const SENSOR_THRESHOLDS = {
+    temperature: { min: 10, max: 45, unit: '°C' },
+    humidity: { min: 20, max: 90, unit: '%' },
+    soil_moisture: { min: 20, max: 80, unit: '%' },
+    light_intensity: { min: 100, max: 10000, unit: 'lux' }
+};
+
+// Function to check sensor data and create alerts
+async function checkAndCreateAlerts(deviceName, payload) {
+    try {
+        // Find the device and its owner
+        const device = await DeviceInventory.findOne({ device_id: deviceName });
+        if (!device || !device.claimed_by) {
+            return; // No owner to alert
+        }
+
+        const userId = device.claimed_by;
+        const alerts = [];
+
+        // Check temperature
+        if (payload.temperature !== undefined) {
+            if (payload.temperature < SENSOR_THRESHOLDS.temperature.min) {
+                alerts.push({
+                    userId,
+                    deviceId: deviceName,
+                    alertType: 'sensor',
+                    severity: 'warning',
+                    title: 'Low Temperature Alert',
+                    message: `Temperature is ${payload.temperature}${SENSOR_THRESHOLDS.temperature.unit}, below the minimum threshold of ${SENSOR_THRESHOLDS.temperature.min}${SENSOR_THRESHOLDS.temperature.unit}`,
+                    sensorData: {
+                        parameter: 'temperature',
+                        value: payload.temperature,
+                        threshold: SENSOR_THRESHOLDS.temperature.min,
+                        condition: 'below'
+                    }
+                });
+            } else if (payload.temperature > SENSOR_THRESHOLDS.temperature.max) {
+                alerts.push({
+                    userId,
+                    deviceId: deviceName,
+                    alertType: 'sensor',
+                    severity: 'critical',
+                    title: 'High Temperature Alert',
+                    message: `Temperature is ${payload.temperature}${SENSOR_THRESHOLDS.temperature.unit}, above the maximum threshold of ${SENSOR_THRESHOLDS.temperature.max}${SENSOR_THRESHOLDS.temperature.unit}`,
+                    sensorData: {
+                        parameter: 'temperature',
+                        value: payload.temperature,
+                        threshold: SENSOR_THRESHOLDS.temperature.max,
+                        condition: 'above'
+                    }
+                });
+            }
+        }
+
+        // Check humidity
+        if (payload.humidity !== undefined) {
+            if (payload.humidity < SENSOR_THRESHOLDS.humidity.min) {
+                alerts.push({
+                    userId,
+                    deviceId: deviceName,
+                    alertType: 'sensor',
+                    severity: 'warning',
+                    title: 'Low Humidity Alert',
+                    message: `Humidity is ${payload.humidity}${SENSOR_THRESHOLDS.humidity.unit}, below the minimum threshold of ${SENSOR_THRESHOLDS.humidity.min}${SENSOR_THRESHOLDS.humidity.unit}`,
+                    sensorData: {
+                        parameter: 'humidity',
+                        value: payload.humidity,
+                        threshold: SENSOR_THRESHOLDS.humidity.min,
+                        condition: 'below'
+                    }
+                });
+            } else if (payload.humidity > SENSOR_THRESHOLDS.humidity.max) {
+                alerts.push({
+                    userId,
+                    deviceId: deviceName,
+                    alertType: 'sensor',
+                    severity: 'warning',
+                    title: 'High Humidity Alert',
+                    message: `Humidity is ${payload.humidity}${SENSOR_THRESHOLDS.humidity.unit}, above the maximum threshold of ${SENSOR_THRESHOLDS.humidity.max}${SENSOR_THRESHOLDS.humidity.unit}`,
+                    sensorData: {
+                        parameter: 'humidity',
+                        value: payload.humidity,
+                        threshold: SENSOR_THRESHOLDS.humidity.max,
+                        condition: 'above'
+                    }
+                });
+            }
+        }
+
+        // Check soil moisture
+        if (payload.soil_moisture !== undefined) {
+            if (payload.soil_moisture < SENSOR_THRESHOLDS.soil_moisture.min) {
+                alerts.push({
+                    userId,
+                    deviceId: deviceName,
+                    alertType: 'sensor',
+                    severity: 'critical',
+                    title: 'Low Soil Moisture Alert',
+                    message: `Soil moisture is ${payload.soil_moisture}${SENSOR_THRESHOLDS.soil_moisture.unit}, below the minimum threshold of ${SENSOR_THRESHOLDS.soil_moisture.min}${SENSOR_THRESHOLDS.soil_moisture.unit}. Consider irrigation.`,
+                    sensorData: {
+                        parameter: 'soil_moisture',
+                        value: payload.soil_moisture,
+                        threshold: SENSOR_THRESHOLDS.soil_moisture.min,
+                        condition: 'below'
+                    }
+                });
+            } else if (payload.soil_moisture > SENSOR_THRESHOLDS.soil_moisture.max) {
+                alerts.push({
+                    userId,
+                    deviceId: deviceName,
+                    alertType: 'sensor',
+                    severity: 'warning',
+                    title: 'High Soil Moisture Alert',
+                    message: `Soil moisture is ${payload.soil_moisture}${SENSOR_THRESHOLDS.soil_moisture.unit}, above the maximum threshold of ${SENSOR_THRESHOLDS.soil_moisture.max}${SENSOR_THRESHOLDS.soil_moisture.unit}. Risk of waterlogging.`,
+                    sensorData: {
+                        parameter: 'soil_moisture',
+                        value: payload.soil_moisture,
+                        threshold: SENSOR_THRESHOLDS.soil_moisture.max,
+                        condition: 'above'
+                    }
+                });
+            }
+        }
+
+        // Create alerts in database
+        if (alerts.length > 0) {
+            await Alert.insertMany(alerts);
+            console.log(`🔔 Created ${alerts.length} alert(s) for device ${deviceName}`);
+        }
+    } catch (err) {
+        console.log("❌ Alert creation error:", err.message);
+    }
+}
 
 // Receive data from ESP32
 client.on("message", async (topic, message) => {
@@ -84,6 +222,9 @@ client.on("message", async (topic, message) => {
                 });
                 await sensorData.save();
                 console.log("💾 Data saved to MongoDB");
+
+                // Check sensor data and create alerts for device historical data
+                await checkAndCreateAlerts(deviceName, payload);
             } catch (dbErr) {
                 console.log("❌ Database Error:", dbErr.message);
             }
@@ -121,6 +262,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/crops', cropRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/master-data', masterDataRoutes);
 
 // ======================================================
 // EXPRESS REST API
