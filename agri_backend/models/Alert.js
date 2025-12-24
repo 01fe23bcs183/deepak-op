@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { getMainDB } = require('../database/multiConnection');
 
 const alertSchema = new mongoose.Schema({
     userId: {
@@ -57,4 +58,28 @@ const alertSchema = new mongoose.Schema({
 alertSchema.index({ userId: 1, createdAt: -1 });
 alertSchema.index({ userId: 1, isRead: 1 });
 
-module.exports = mongoose.model('Alert', alertSchema);
+// Export using Proxy to defer database connection
+module.exports = (() => {
+    let model = null;
+
+    const getModel = () => {
+        if (!model) {
+            model = getMainDB().model('Alert', alertSchema);
+        }
+        return model;
+    };
+
+    return new Proxy(function() {}, {
+        get: function(target, prop) {
+            return getModel()[prop];
+        },
+        apply: function(target, thisArg, args) {
+            const Model = getModel();
+            return Model.apply(thisArg, args);
+        },
+        construct: function(target, args) {
+            const Model = getModel();
+            return new Model(...args);
+        }
+    });
+})();

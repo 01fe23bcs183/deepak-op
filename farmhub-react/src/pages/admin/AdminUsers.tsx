@@ -36,7 +36,9 @@ const AdminUsers: React.FC = () => {
         role: roleFilter || undefined,
         search: searchTerm || undefined,
       });
-      setUsers(response.data.users || []);
+      // Filter out admin users from the list
+      const filteredUsers = (response.data.users || []).filter((user: User) => user.role !== 'admin');
+      setUsers(filteredUsers);
       setTotalPages(response.data.pagination?.pages || 1);
     } catch (error) {
       console.error('Error fetching users:', error);
@@ -103,9 +105,8 @@ const AdminUsers: React.FC = () => {
                     setCurrentPage(1);
                   }}
                 >
-                  <option value="">All Roles</option>
-                  <option value="farmer">Farmers</option>
-                  <option value="admin">Admins</option>
+                  <option value="">All Users</option>
+                  <option value="farmer">Farmers Only</option>
                 </select>
               </div>
               <div className="col-md-2">

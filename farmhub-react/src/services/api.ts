@@ -40,17 +40,17 @@ api.interceptors.response.use(
 export const authAPI = {
   register: (data: { fullName: string; mobileNumber: string; password: string }) =>
     api.post('/auth/register', data),
-  verifyOtp: (data: { mobileNumber: string; otp: string }) =>
+  verifyOtp: (data: { tempToken: string; otp: string }) =>
     api.post('/auth/verify-otp', data),
   login: (data: { mobileNumber: string; password: string }) =>
     api.post('/auth/login', data),
   loginOtp: (data: { mobileNumber: string }) =>
     api.post('/auth/login-otp', data),
-  verifyLoginOtp: (data: { mobileNumber: string; otp: string }) =>
+  verifyLoginOtp: (data: { tempToken: string; otp: string }) =>
     api.post('/auth/verify-login-otp', data),
   forgotPassword: (data: { mobileNumber: string }) =>
     api.post('/auth/forgot-password', data),
-  resetPassword: (data: { mobileNumber: string; otp: string; newPassword: string }) =>
+  resetPassword: (data: { tempToken: string; otp: string; newPassword: string }) =>
     api.post('/auth/reset-password', data),
   getProfile: () => api.get('/auth/me'),
 };
@@ -74,7 +74,15 @@ export const adminAPI = {
   getDevices: (params?: { page?: number; limit?: number }) =>
     api.get('/admin/devices', { params }),
   registerDevice: (data: { deviceId: string; deviceName: string; deviceType: string }) =>
-    api.post('/devices', data),
+    api.post('/admin/devices', {
+      device_id: data.deviceId,
+      device_name: data.deviceName,
+      device_type: data.deviceType,
+    }),
+  updateDevice: (deviceId: string, data: { device_name: string; device_type: string }) =>
+    api.put(`/admin/devices/${deviceId}`, data),
+  deleteDevice: (deviceId: string) =>
+    api.delete(`/admin/devices/${deviceId}`),
   
   // Subscriptions
   getSubscriptions: (params?: { page?: number; limit?: number }) =>
@@ -90,7 +98,7 @@ export const adminAPI = {
   // Master Data
   getMasterData: (params?: { type?: string }) =>
     api.get('/admin/master-data', { params }),
-  createMasterData: (data: { type: string; name: string; code?: string }) =>
+  createMasterData: (data: { type: string; name: string }) =>
     api.post('/admin/master-data', data),
   updateMasterData: (id: string, data: { name?: string; isActive?: boolean }) =>
     api.put(`/admin/master-data/${id}`, data),

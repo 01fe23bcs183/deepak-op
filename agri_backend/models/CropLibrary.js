@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { getMainDB } = require('../database/multiConnection');
 
 const pestDiseaseSchema = new mongoose.Schema({
     name: {
@@ -169,4 +170,28 @@ const cropLibrarySchema = new mongoose.Schema({
 // Index for search
 cropLibrarySchema.index({ cropName: 'text', category: 'text', 'details.scientificName': 'text' });
 
-module.exports = mongoose.model('CropLibrary', cropLibrarySchema);
+// Export using Proxy to defer database connection
+module.exports = (() => {
+    let model = null;
+
+    const getModel = () => {
+        if (!model) {
+            model = getMainDB().model('CropLibrary', cropLibrarySchema);
+        }
+        return model;
+    };
+
+    return new Proxy(function() {}, {
+        get: function(target, prop) {
+            return getModel()[prop];
+        },
+        apply: function(target, thisArg, args) {
+            const Model = getModel();
+            return Model.apply(thisArg, args);
+        },
+        construct: function(target, args) {
+            const Model = getModel();
+            return new Model(...args);
+        }
+    });
+})();

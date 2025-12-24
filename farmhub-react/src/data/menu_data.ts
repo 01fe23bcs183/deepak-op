@@ -1,10 +1,3 @@
-  
-
-import demo_img_1 from "/assets/img/header/home-1.jpg";
-import demo_img_2 from "/assets/img/header/home-2.jpg";
-import demo_img_3 from "/assets/img/header/home-3.jpg";
- 
-
 interface DataType {
 	id: number;
 	title: string;
@@ -23,13 +16,8 @@ const menu_data: DataType[] = [
 	{
 		id: 1,
 		title: "Home",
-		link: "#",
-		img_dropdown: true,
-		sub_menus: [
-			{ link: "/", title: "Home 01", demo_img: demo_img_1 },
-			{ link: "/home-2", title: "Home 02", demo_img: demo_img_2 },
-			{ link: "/home-3", title: "Home 03", demo_img: demo_img_3 },
-		],
+		link: "/",
+		has_dropdown: false,
 	},
 	{
 		id: 2,
@@ -37,54 +25,47 @@ const menu_data: DataType[] = [
 		link: "/about",
 		has_dropdown: false,
 	},
+
 	{
 		id: 3,
-		title: "Service",
+		title: "Farmer",
+		link: "#",
+		has_dropdown: true,
+		sub_menus: [
+
+			{ link: "/kyc-update", title: "KYC Update" },
+			{ link: "/device-setup", title: " My Device" },
+		],
+	},
+		{
+		id: 3,
+		title: "Services",
 		link: "#",
 		has_dropdown: true,
 		sub_menus: [
 			{ link: "/service", title: "Services" },
 			{ link: "/service-details", title: "Services Details" },
-		],
-	},
-	{
-		id: 4,
-		title: "Projects",
-		link: "#",
-		has_dropdown: true,
-		sub_menus: [
-			{ link: "/gallery", title: "Gallery" },
-			{ link: "/gallery-details", title: "Gallery Details" },
-		],
-	},
-	{
-		id: 5,
-		title: "Blog",
-		link: "#",
-		has_dropdown: true,
-		sub_menus: [
-			{ link: "/blog", title: "Blog" },
-			{ link: "/blog-details", title: "Blog Details" },
-		],
-	},
-	{
-		id: 6,
-		title: "Pages",
-		link: "#",
-		has_dropdown: true,
-		sub_menus: [
-			{ link: "/about", title: "About" },
 			{ link: "/product-list", title: "Product" },
 			{ link: "/product-details", title: "Product Details" },
-			{ link: "/crops", title: "Crops Library" },
-			{ link: "/farmer-registration", title: "Farmer Registration" },
-			{ link: "/kyc-update", title: "KYC Update" },
-			{ link: "/device-setup", title: "Device Setup" },
-			{ link: "/profile", title: "Farmer Profile" },
-			{ link: "/faq", title: "FAQ" },
-			{ link: "/contact", title: "Contact" },
+			
 		],
 	},
+			{
+		id: 4,
+		title: "Crops",
+		link: "/crops",
+		has_dropdown: false,
+	},
+	// {
+	// 	id: 5,
+	// 	title: "Projects",
+	// 	link: "#",
+	// 	has_dropdown: true,
+	// 	sub_menus: [
+	// 		{ link: "/gallery", title: "Gallery" },
+	// 		{ link: "/gallery-details", title: "Gallery Details" },
+	// 	],
+	// },
 
 	{
 		id: 7,

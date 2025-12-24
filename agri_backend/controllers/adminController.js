@@ -7,6 +7,9 @@ const DeviceInventory = require('../models/DeviceInventory');
 const DeviceData = require('../models/DeviceData');
 const Alert = require('../models/Alert');
 const { validationResult } = require('express-validator');
+const QRCode = require('qrcode');
+const path = require('path');
+const fs = require('fs').promises;
 
 // ==================== USER MANAGEMENT ====================
 
@@ -17,7 +20,7 @@ exports.getAllUsers = async (req, res) => {
     try {
         const { role, kycStatus, search, page = 1, limit = 20 } = req.query;
 
-        let filter = {};
+        let filter = { role: { $ne: 'admin' } }; // Exclude admin users
 
         if (role) filter.role = role;
         if (kycStatus) filter.kycStatus = kycStatus;
@@ -391,20 +394,54 @@ exports.addDevice = async (req, res) => {
         const { device_id, device_name, device_type, location } = req.body;
 
         // Check if device already exists
-        const existingDevice = await DeviceInventory.findOne({ device_id });
+        const existingDevice = await DeviceInventory.findOne({ device_id }).populate('created_by', 'fullName');
         if (existingDevice) {
             return res.status(400).json({
                 success: false,
-                message: 'Device with this ID already exists'
+                message: `Device with ID "${device_id}" already exists`,
+                error: {
+                    type: 'DUPLICATE_DEVICE',
+                    details: {
+                        deviceId: existingDevice.device_id,
+                        deviceName: existingDevice.device_name,
+                        registeredOn: existingDevice.createdAt,
+                        registeredBy: existingDevice.created_by?.fullName || 'Unknown'
+                    },
+                    suggestion: 'Please use a different device ID or check if this device was already registered.'
+                }
             });
         }
+
+        // Generate QR code data (JSON format with device information)
+        const qrData = JSON.stringify({
+            device_id,
+            device_name,
+            device_type,
+            claim_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/device-setup?id=${device_id}`
+        });
+
+        // Generate QR code as base64 data URL
+        const qrCodeDataURL = await QRCode.toDataURL(qrData, {
+            errorCorrectionLevel: 'H',
+            type: 'image/png',
+            quality: 0.92,
+            margin: 1,
+            width: 400,
+            color: {
+                dark: '#000000',
+                light: '#FFFFFF'
+            }
+        });
 
         const device = await DeviceInventory.create({
             device_id,
             device_name,
             device_type,
             location,
-            status: 'unclaimed'
+            status: 'unclaimed',
+            created_by: req.user._id,  // Admin user who is registering the device
+            qr_code: qrCodeDataURL,
+            qr_code_url: qrCodeDataURL  // Store the same base64 data URL
         });
 
         res.status(201).json({
@@ -414,6 +451,87 @@ exports.addDevice = async (req, res) => {
         });
     } catch (error) {
         console.error('Add Device Error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error',
+            error: error.message
+        });
+    }
+};
+
+// @desc    Update device
+// @route   PUT /api/admin/devices/:deviceId
+// @access  Private (Admin)
+exports.updateDevice = async (req, res) => {
+    try {
+        const errors = validationResult(req);
+        if (!errors.isEmpty()) {
+            return res.status(400).json({
+                success: false,
+                errors: errors.array()
+            });
+        }
+
+        const { device_name, device_type } = req.body;
+
+        const device = await DeviceInventory.findById(req.params.deviceId);
+
+        if (!device) {
+            return res.status(404).json({
+                success: false,
+                message: 'Device not found'
+            });
+        }
+
+        device.device_name = device_name;
+        device.device_type = device_type;
+        await device.save();
+
+        res.status(200).json({
+            success: true,
+            message: 'Device updated successfully',
+            device
+        });
+    } catch (error) {
+        console.error('Update Device Error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Server error',
+            error: error.message
+        });
+    }
+};
+
+// @desc    Delete device
+// @route   DELETE /api/admin/devices/:deviceId
+// @access  Private (Admin)
+exports.deleteDevice = async (req, res) => {
+    try {
+        const device = await DeviceInventory.findById(req.params.deviceId);
+
+        if (!device) {
+            return res.status(404).json({
+                success: false,
+                message: 'Device not found'
+            });
+        }
+
+        // Check if device is claimed
+        if (device.is_claimed) {
+            return res.status(400).json({
+                success: false,
+                message: 'Cannot delete a claimed device. Please unclaim it first.'
+            });
+        }
+
+        await DeviceInventory.findByIdAndDelete(req.params.deviceId);
+
+        res.status(200).json({
+            success: true,
+            message: 'Device deleted successfully'
+        });
+    } catch (error) {
+        console.error('Delete Device Error:', error);
         res.status(500).json({
             success: false,
             message: 'Server error',
@@ -717,24 +835,23 @@ exports.getAllMasterData = async (req, res) => {
 // @access  Private (Admin)
 exports.addMasterData = async (req, res) => {
     try {
-        const { type, code, name, description, metadata, order } = req.body;
+        const { type, name, description, metadata, order } = req.body;
 
-        // Check if already exists
-        const existing = await MasterData.findOne({ type, code });
-        if (existing) {
+        // Validate required fields
+        if (!type || !name) {
             return res.status(400).json({
                 success: false,
-                message: 'Master data with this type and code already exists'
+                message: 'Type and name are required'
             });
         }
 
         const masterData = await MasterData.create({
             type,
-            code,
             name,
             description,
             metadata,
-            order
+            order,
+            createdBy: req.user._id
         });
 
         res.status(201).json({
@@ -773,6 +890,7 @@ exports.updateMasterData = async (req, res) => {
         if (metadata) masterData.metadata = metadata;
         if (order !== undefined) masterData.order = order;
         if (isActive !== undefined) masterData.isActive = isActive;
+        masterData.lastUpdatedBy = req.user._id;
 
         await masterData.save();
 

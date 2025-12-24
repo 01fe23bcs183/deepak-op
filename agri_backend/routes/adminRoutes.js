@@ -12,6 +12,8 @@ const {
     assignDevice,
     unassignDevice,
     addDevice,
+    updateDevice,
+    deleteDevice,
     getAllSubscriptions,
     createSubscription,
     updateSubscription,
@@ -45,6 +47,11 @@ router.post('/devices', [
     body('device_name').notEmpty().withMessage('Device name is required'),
     body('device_type').notEmpty().withMessage('Device type is required')
 ], addDevice);
+router.put('/devices/:deviceId', [
+    body('device_name').notEmpty().withMessage('Device name is required'),
+    body('device_type').notEmpty().withMessage('Device type is required')
+], updateDevice);
+router.delete('/devices/:deviceId', deleteDevice);
 router.post('/devices/:deviceId/assign', assignDevice);
 router.post('/devices/:deviceId/unassign', unassignDevice);
 

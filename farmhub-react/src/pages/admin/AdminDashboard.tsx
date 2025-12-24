@@ -42,19 +42,22 @@ const AdminDashboard: React.FC = () => {
         adminAPI.getUsers({ limit: 5 }).catch(() => ({ data: { users: [] } })),
       ]);
 
-      if (analyticsRes.data) {
+      if (analyticsRes.data?.analytics) {
+        const analytics = analyticsRes.data.analytics;
         setStats({
-          totalUsers: analyticsRes.data.totalUsers || 0,
-          totalFarmers: analyticsRes.data.totalFarmers || 0,
-          pendingKYC: analyticsRes.data.pendingKYC || 0,
-          totalDevices: analyticsRes.data.totalDevices || 0,
-          activeSubscriptions: analyticsRes.data.activeSubscriptions || 0,
-          totalCrops: analyticsRes.data.totalCrops || 0,
+          totalUsers: analytics.users?.total || 0,
+          totalFarmers: analytics.users?.total || 0,
+          pendingKYC: analytics.users?.pendingKYC || 0,
+          totalDevices: analytics.devices?.total || 0,
+          activeSubscriptions: analytics.subscriptions?.active || 0,
+          totalCrops: 0, // This would need a separate endpoint
         });
       }
 
       if (usersRes.data?.users) {
-        setRecentUsers(usersRes.data.users);
+        // Filter out admin users from recent users list
+        const filteredUsers = usersRes.data.users.filter((user: any) => user.role !== 'admin');
+        setRecentUsers(filteredUsers);
       }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);

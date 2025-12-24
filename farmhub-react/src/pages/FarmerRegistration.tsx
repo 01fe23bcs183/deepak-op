@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Wrapper from '../layouts/Wrapper';
 import HeaderTwo from '../layouts/headers/HeaderTwo';
 import FooterOne from '../layouts/footers/FooterOne';
+import { authAPI } from '../services/api';
 
 interface BasicRegistrationData {
   fullName: string;
@@ -25,6 +26,8 @@ const FarmerRegistration: React.FC = () => {
   const [canResend, setCanResend] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [tempToken, setTempToken] = useState('');
 
   // Start countdown timer
   const startTimer = () => {
@@ -43,16 +46,27 @@ const FarmerRegistration: React.FC = () => {
   };
 
   // Handle registration form submission
-  const handleRegistrationSubmit = (e: React.FormEvent) => {
+  const handleRegistrationSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Simulate API call to send OTP
-    setTimeout(() => {
+    setError('');
+    try {
+      const response = await authAPI.register({
+        fullName: registrationData.fullName,
+        mobileNumber: registrationData.mobileNumber,
+        password: registrationData.password
+      });
+      if (response.data.success) {
+        setTempToken(response.data.tempToken);
+        setStep('otp');
+        startTimer();
+      }
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Registration failed. Please try again.');
+    } finally {
       setLoading(false);
-      setStep('otp');
-      startTimer();
-      console.log('OTP sent to:', registrationData.mobileNumber);
-    }, 1000);
+    }
   };
 
   // Handle OTP input change
@@ -91,26 +105,54 @@ const FarmerRegistration: React.FC = () => {
   };
 
   // Handle OTP verification
-  const handleVerifyOTP = (e: React.FormEvent) => {
+  const handleVerifyOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     const otpValue = otp.join('');
     if (otpValue.length === 6) {
       setLoading(true);
-      // Simulate API call to verify OTP
-      setTimeout(() => {
+      setError('');
+      try {
+        const response = await authAPI.verifyOtp({
+          tempToken: tempToken,
+          otp: otpValue
+        });
+        if (response.data.success) {
+          const { token, user } = response.data;
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(user));
+          setStep('welcome');
+        }
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Invalid OTP. Please try again.');
+      } finally {
         setLoading(false);
-        setStep('welcome');
-        console.log('Farmer registered:', registrationData);
-      }, 1500);
+      }
     }
   };
 
   // Resend OTP
-  const handleResendOTP = () => {
+  const handleResendOTP = async () => {
     if (canResend) {
-      setOtp(['', '', '', '', '', '']);
-      startTimer();
-      console.log('OTP resent to:', registrationData.mobileNumber);
+      setLoading(true);
+      setError('');
+      try {
+        const response = await authAPI.register({
+          fullName: registrationData.fullName,
+          mobileNumber: registrationData.mobileNumber,
+          password: registrationData.password
+        });
+        if (response.data.success) {
+          setTempToken(response.data.tempToken);
+          setOtp(['', '', '', '', '', '']);
+          startTimer();
+        }
+      } catch (err: unknown) {
+        const error = err as { response?: { data?: { message?: string } } };
+        setError(error.response?.data?.message || 'Failed to resend OTP');
+      } finally {
+        setLoading(false);
+      }
     }
   };
 
